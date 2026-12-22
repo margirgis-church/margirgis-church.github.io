@@ -576,18 +576,6 @@ const ready=(async()=>{
 const legacy=devId();
 const mine=d=>!d.owner||d.owner===owner||(!d.v&&d.owner===legacy);
 let gerr="";
-// ===== تبديل الحساب: للمديرين الأساسيين والحسابات اللي بدّلوا ليها من الجهاز ده =====
-const swList=()=>{try{return JSON.parse(localStorage.getItem("swl")||"[]")}catch(e){return []}};
-const canSwitch=()=>!!(window.firebase&&firebase.apps.length&&owner)&&(isBase()||swList().includes(owner));
-async function switchAccount(){
- const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
- try{const x=await firebase.auth().signInWithPopup(p);
-  if(x.user.uid===owner)return;
-  me=null;logged=false;autoDone=true;
-  try{localStorage.setItem("swl",JSON.stringify([...new Set([...swList(),owner,x.user.uid])]));["nm","grp","chu"].forEach(k=>localStorage.removeItem(k))}catch(e){}
-  location.reload();
- }catch(e){if(e.code!=="auth/popup-closed-by-user"&&e.code!=="auth/cancelled-popup-request")alert("ماحصلش: "+(e.code||e.message))}
-}
 async function googleUser(){if(location.protocol=="file:")return null;try{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});const x=await firebase.auth().signInWithPopup(p);owner=x.user.uid;adminEmail=x.user.email||"";await loadAdmins();gerr="";return x.user}catch(e){gerr=e.code||"";return null}}
 const waitReady=()=>Promise.race([ready,new Promise(r=>setTimeout(r,8000))]);
 function authFailMsg(){
@@ -1112,7 +1100,7 @@ const rd=k=>{const done=td[k]>0,c=dayCh(k,IDX),lb=dl(k,IDX);return row(k,(k=="nt
   <details class="card" id="dtl" ${openDet?"open":""}><summary><b>🏆 تفاصيل التحدي</b></summary><div class="mut">${t("full")}</div>${cb("nt",P.rN,P.dn)}${cb("ot",P.rO,P.dO)}<p class="mut" style="margin:14px 0 4px">${aft}</p><p style="margin:4px 0 0">${both?"":(lastD<=YE?t("okyear"):t("lateyear"))+" ("+dfm(YE)+")"}</p></details>
   
   <div class="card" id="myv"><h2>الآيات اللي عجبتني</h2>${(me.verses||[]).length?[...me.verses].reverse().map(y=>`<div class="vs"><p class="verse">${esc(y.text)}</p><div class="mut">${esc(y.ref)}</div><button data-dv="${esc(y.ref)}">حذف</button></div>`).join(""):'<p class="mut">لسه مفيش آيات. لما تعلّم قراية وتكتب آية هتظهر هنا.</p>'}</div>
-  <div class="acc"><div class="who">${avatar(me,48)}<div class="wn"><b>${esc(me.name)}</b><span class="mut">${Number(me.points)||0} ${t("pp")}</span></div></div><div class="acb"><button id="pfb">الملف الشخصي والمظهر</button>${canSwitch()?`<button id="swa">تبديل الحساب</button>`:""}<button id="lo">${t("out")}</button></div></div>
+  <div class="acc"><div class="who">${avatar(me,48)}<div class="wn"><b>${esc(me.name)}</b><span class="mut">${Number(me.points)||0} ${t("pp")}</span></div></div><div class="acb"><button id="pfb">الملف الشخصي والمظهر</button><button id="lo">${t("out")}</button></div></div>
   <div class="lbp" id="lbx"></div>`;
  A.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>toggle(e.dataset.k));A.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>more(e.dataset.x));A.querySelectorAll("[data-ux]").forEach(e=>e.onclick=()=>unmore(e.dataset.ux));
 A.querySelectorAll("[data-r]").forEach(e=>e.onclick=()=>toggleDay(e.dataset.r,cvd));A.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>{if(!e.disabled)goDay(+e.dataset.go)});{const c=A.querySelector(".dy.cur"),y=scrollY;if(c){c.scrollIntoView({inline:"center",block:"nearest"});scrollTo(0,y)}}const dt=$("dtl");if(dt)dt.ontoggle=()=>{openDet=dt.open};A.querySelectorAll("[data-m]").forEach(e=>e.onclick=()=>{const[k,n]=e.dataset.m.split(":");catchup(k,+n)});A.querySelectorAll("details.mis").forEach(e=>e.ontoggle=()=>{openMiss[e.dataset.d]=e.open});
@@ -1120,7 +1108,7 @@ A.querySelectorAll("[data-r]").forEach(e=>e.onclick=()=>toggleDay(e.dataset.r,cv
  const cl=$("cald");if(cl)cl.ontoggle=()=>{calOpen=cl.open};
  [...A.children].forEach(e=>e.dataset.t=e.id=="myv"?2:e.id=="dtl"||e.querySelector("[data-set]")?1:(e.id=="lbx"||e.querySelector("#lo"))?3:0);
  [...A.children].sort((a,b)=>a.dataset.t-b.dataset.t).forEach(e=>A.appendChild(e));$("pfb").onclick=openPf;showTab();
- renderLB();if($("swa"))$("swa").onclick=switchAccount;$("lo").onclick=()=>{autoDone=true;logged=false;me=null;try{localStorage.removeItem("nm")}catch(e){}if(window.firebase&&firebase.apps.length){firebase.auth().signOut();owner="";adminEmail=""}if(adminStop){try{adminStop()}catch(e){}adminStop=null;adminFeedOwner=null}all=[];admG="*";render()};
+ renderLB();$("lo").onclick=()=>{autoDone=true;logged=false;me=null;try{localStorage.removeItem("nm")}catch(e){}if(window.firebase&&firebase.apps.length){firebase.auth().signOut();owner="";adminEmail=""}if(adminStop){try{adminStop()}catch(e){}adminStop=null;adminFeedOwner=null}all=[];admG="*";render()};
 A.querySelectorAll("[data-set]").forEach(e=>e.onclick=()=>{if(!isOpen()){xmsg="التحدي متاح خلال ٢٠٢٧ بس";render();return}const k=e.dataset.set,b=+$("b"+k).value,v=+$("c"+k).value;
  if(!(v>=1)){xmsg="⚠ اكتب رقم الاصحاح";render();return}
  const c=Math.min(v,BK[k][b]),nv=BK[k].slice(0,b).reduce((a,x)=>a+x,0)+c,m=rdm(k);let add=0;
