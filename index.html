@@ -348,7 +348,7 @@ let adminEmail="",extraAdmins=[],admNewV="",extraServants=[],extraServices=[],sv
 const normEm=e=>String(e||"").trim().toLowerCase();
 const isBase=()=>BASE_ADMINS.includes(normEm(adminEmail));
 const isAdmin=()=>{const e=normEm(adminEmail);return !!e&&(BASE_ADMINS.includes(e)||extraAdmins.includes(e))};
-async function loadAdmins(){try{if(!db)return;const s=await db.doc("config/admins").get();const d=s.exists?s.data():null;extraAdmins=(d&&Array.isArray(d.emails)?d.emails:[]).map(normEm).filter(Boolean);extraServants=(d&&Array.isArray(d.servants)?d.servants:[]).map(x=>({e:normEm(x&&x.e),g:String((x&&x.g)||"").trim()})).filter(x=>x.e&&x.g);extraServices=(d&&Array.isArray(d.services)?d.services:[]).map(x=>String(x||"").trim()).filter(Boolean);adminsLoaded=true}catch(e){}}
+async function loadAdmins(){try{if(!db)return;const s=await db.doc("config/admins").get();const d=s.exists?s.data():null;extraAdmins=(d&&Array.isArray(d.emails)?d.emails:[]).map(normEm).filter(Boolean);extraServants=(d&&Array.isArray(d.servants)?d.servants:[]).map(x=>({e:normEm(x&&x.e),u:String((x&&x.u)||""),n:String((x&&x.n)||""),g:String((x&&x.g)||"").trim()})).filter(x=>(x.e||x.u)&&x.g);extraServices=(d&&Array.isArray(d.services)?d.services:[]).map(x=>String(x||"").trim()).filter(Boolean);adminsLoaded=true}catch(e){}}
 async function admAddAdmin(){
  if(!isBase())return alert("بس المديرين يقدروا يضيفوا أدمن");
  if(!db)return alert("فايربيز مش متصل");
@@ -369,7 +369,7 @@ async function admRemoveAdmin(em){
 }
 // ===== الخدام: المديرين بس بيضيفوهم بالإيميل، وكل خادم يشوف ولاد خدمته بس (قراءة فقط) =====
 const isPanel=()=>tab===4||tab===5;
-const myGroups=()=>{const e=normEm(adminEmail);return e?[...new Set(extraServants.filter(x=>x.e===e).map(x=>x.g))]:[]};
+const myGroups=()=>{const e=normEm(adminEmail);return [...new Set(extraServants.filter(x=>(e&&x.e===e)||(x.u&&x.u===owner)).map(x=>x.g))]};
 const isServant=()=>!isAdmin()&&myGroups().length>0;
 const isStaffP=p=>!!p&&(p.king||(Array.isArray(p.staff)&&p.staff.length>0));
 const gn=g=>String(g).replace(/_/g," ");
@@ -381,12 +381,13 @@ async function srvSave(n){await db.doc("config/admins").set({emails:extraAdmins,
 async function admAddServant(){
  if(!isBase())return alert("بس المديرين يقدروا يضيفوا خدام");
  if(!db)return alert("فايربيز مش متصل");
- const em=normEm($("srvem")?$("srvem").value:srvEmV),g=String($("srvg")?$("srvg").value:srvGV).trim();
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return alert("اكتب إيميل صحيح");
+ const u=String($("srvem")?$("srvem").value:srvEmV),g=String($("srvg")?$("srvg").value:srvGV).trim();
+ const p=all.find(x=>x.owner===u);
+ if(!u||!p)return alert("اختار الشخص من المسجلين");
  if(!g)return alert("اختار الخدمة");
  await loadAdmins();
- if(extraServants.some(x=>x.e===em&&x.g===g))return alert("الخادم ده متضاف في الخدمة دي بالفعل");
- try{srvEmV="";srvGV=g;await srvSave([...extraServants,{e:em,g}])}catch(e){alert("ماحصلش: "+(e.code||e.message))}
+ if(extraServants.some(x=>x.u===u&&x.g===g))return alert("الخادم ده متضاف في الخدمة دي بالفعل");
+ try{srvEmV="";srvGV=g;await srvSave([...extraServants,{e:"",u,n:p.name,g}])}catch(e){alert("ماحصلش: "+(e.code||e.message))}
 }
 async function svcSave(n){await db.doc("config/admins").set({emails:extraAdmins,servants:extraServants,services:n});extraServices=n;renderAdmin()}
 async function admAddService(){
@@ -405,12 +406,13 @@ async function admRemoveService(g){
  await loadAdmins();
  try{await svcSave(extraServices.filter(x=>x!==g))}catch(er){alert("ماحصلش: "+(er.code||er.message))}
 }
-async function admRemoveServant(e,g){
+async function admRemoveServant(k,g){
  if(!isBase())return alert("بس المديرين يقدروا يشيلوا خادم");
  if(!db)return alert("فايربيز مش متصل");
- if(!confirm("شيل "+e+" من خدمة "+gn(g)+"؟"))return;
+ const t=extraServants.find(x=>(x.u||x.e)===k&&x.g===g);
+ if(!confirm("شيل "+((t&&(t.n||t.e))||"الخادم")+" من خدمة "+gn(g)+"؟"))return;
  await loadAdmins();
- try{await srvSave(extraServants.filter(x=>!(x.e===normEm(e)&&x.g===g)))}catch(er){alert("ماحصلش: "+(er.code||er.message))}
+ try{await srvSave(extraServants.filter(x=>!((x.u||x.e)===k&&x.g===g)))}catch(er){alert("ماحصلش: "+(er.code||er.message))}
 }
 // ===== المجموعات: ?g=اسم المجموعة في اللينك =====
 let _gu=false;
@@ -971,9 +973,9 @@ function renderAdmin(){
    <input id="admnew" type="email" dir="ltr" placeholder="إيميل أدمن جديد" value="${esc(admNewV)}" style="margin-top:8px">
    <button id="admadd" style="width:100%;margin-top:6px">➕ إضافة أدمن</button></div>`;
   const srvBox=!isBase()?"":`<div class="card" style="margin:0 0 10px;padding:10px"><b>الخدام</b> <span class="mut" style="font-size:.75rem">(بيشوفوا ولاد خدمتهم بس، قراءة فقط)</span>
-   ${extraServants.length?extraServants.map(x=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="flex:1;min-width:0;font-size:.8rem;overflow:hidden;text-overflow:ellipsis"><span dir="ltr">${esc(x.e)}</span> <span class="mut">· ${esc(gn(x.g))}</span></span><button data-rse="${esc(x.e)}" data-rsg="${esc(x.g)}" style="margin:0;padding:3px 10px;background:none;color:#e5534b;border:1px solid #e5534b;font-size:.75rem">إزالة</button></div>`).join(""):`<div class="mut" style="font-size:.78rem;margin-top:4px">لسه مفيش خدام.</div>`}
-   <input id="srvem" type="email" dir="ltr" placeholder="إيميل الخادم (جيميل)" value="${esc(srvEmV)}" style="margin-top:8px">
-   <select id="srvg" style="margin-top:6px;width:100%;padding:12px;border-radius:12px;background:var(--in);color:var(--txt);border:0;font:inherit">${allServices().map(g=>`<option value="${esc(g)}"${(srvGV||SERVICES[0])===g?" selected":""}>${esc(gn(g))}</option>`).join("")}</select>
+   ${extraServants.length?extraServants.map(x=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="flex:1;min-width:0;font-size:.8rem;overflow:hidden;text-overflow:ellipsis"><span dir="auto">${esc(x.n||x.e)}</span> <span class="mut">· ${esc(gn(x.g))}</span></span><button data-rse="${esc(x.u||x.e)}" data-rsg="${esc(x.g)}" style="margin:0;padding:3px 10px;background:none;color:#e5534b;border:1px solid #e5534b;font-size:.75rem">إزالة</button></div>`).join(""):`<div class="mut" style="font-size:.78rem;margin-top:4px">لسه مفيش خدام.</div>`}
+   <select id="srvem" style="margin-top:8px;width:100%;padding:12px;border-radius:12px;background:var(--in);color:var(--txt);border:0;font:inherit"><option value="">اختار من المسجلين</option>${all.filter(p=>p.name&&p.owner&&!p.king).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")).map(p=>`<option value="${esc(p.owner)}"${srvEmV===p.owner?" selected":""}>${esc(p.name)} · ${esc(gn(admGrp(p)))}</option>`).join("")}</select>
+    <select id="srvg" style="margin-top:6px;width:100%;padding:12px;border-radius:12px;background:var(--in);color:var(--txt);border:0;font:inherit">${allServices().map(g=>`<option value="${esc(g)}"${(srvGV||SERVICES[0])===g?" selected":""}>${esc(gn(g))}</option>`).join("")}</select>
    <button id="srvadd" style="width:100%;margin-top:6px">➕ إضافة خادم</button></div>`;
   const gm=admG==="*"?[]:all.filter(p=>p.name&&!p.king&&Array.isArray(p.staff)&&p.staff.includes(admG));
   const pendN=admG==="*"?0:Math.max(0,extraServants.filter(x=>x.g===admG).length-gm.length);
@@ -1000,7 +1002,7 @@ function renderAdmin(){
   <div id="admlist"></div>`;
  $("admq").oninput=e=>{admQ=e.target.value;admList()};
      E.querySelectorAll("[data-admg]").forEach(b=>b.onclick=()=>{admG=b.dataset.admg;renderAdmin()});
- E.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>copyTxt(b.dataset.cp));E.querySelectorAll("[data-gcsv]").forEach(b=>b.onclick=()=>grpCsv(b.dataset.gcsv));if(isBase()){$("srvem").oninput=e=>{srvEmV=e.target.value};$("srvg").onchange=e=>{srvGV=e.target.value};$("srvadd").onclick=admAddServant;$("svcnew").oninput=e=>{svcNewV=e.target.value};$("svcadd").onclick=admAddService;E.querySelectorAll("[data-rsv]").forEach(b=>b.onclick=()=>admRemoveService(b.dataset.rsv));E.querySelectorAll("[data-rse]").forEach(b=>b.onclick=()=>admRemoveServant(b.dataset.rse,b.dataset.rsg))}
+ E.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>copyTxt(b.dataset.cp));E.querySelectorAll("[data-gcsv]").forEach(b=>b.onclick=()=>grpCsv(b.dataset.gcsv));if(isBase()){$("srvem").onchange=e=>{srvEmV=e.target.value};$("srvg").onchange=e=>{srvGV=e.target.value};$("srvadd").onclick=admAddServant;$("svcnew").oninput=e=>{svcNewV=e.target.value};$("svcadd").onclick=admAddService;E.querySelectorAll("[data-rsv]").forEach(b=>b.onclick=()=>admRemoveService(b.dataset.rsv));E.querySelectorAll("[data-rse]").forEach(b=>b.onclick=()=>admRemoveServant(b.dataset.rse,b.dataset.rsg))}
   if($("admcsv"))$("admcsv").onclick=admCsv;
  admList();
 }
