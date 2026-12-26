@@ -238,7 +238,7 @@ body::after{position:fixed;z-index:7;left:0;right:0;bottom:0;height:calc(120px +
 .dtb .mut{font-size:.76rem;line-height:1.3}
 .dtt{padding:5px 12px;font-size:.76rem;border-radius:99px}
 .fz{display:inline-flex;align-items:center;gap:4px}
-.fz.fon .eic{animation:fire 1.1s infinite ease-in-out}
+.fz.fon .eic{animation:flick .55s infinite ease-in-out alternate;transform-origin:50% 100%;filter:drop-shadow(0 0 3px #ff7a00) drop-shadow(0 0 6px #ff4d0066)}@keyframes flick{0%{transform:scale(1,1) rotate(-3deg);filter:drop-shadow(0 0 3px #ff7a00) drop-shadow(0 0 5px #ff4d0055)}50%{transform:scale(1.1,.94) rotate(2deg);filter:drop-shadow(0 0 7px #ff6a00) drop-shadow(0 0 12px #ff3d0088) brightness(1.15)}100%{transform:scale(.96,1.06) rotate(-1deg);filter:drop-shadow(0 0 5px #ffb020) drop-shadow(0 0 9px #ff5a0066)}}
 .chip.dim{opacity:.45}.hr{flex-wrap:wrap;row-gap:6px}
 .fz.foff{opacity:.5}.fz.foff .eic{filter:grayscale(1);animation:fire 3.4s infinite ease-in-out}
 </style>
