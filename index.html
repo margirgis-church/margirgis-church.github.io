@@ -237,7 +237,7 @@ body::after{position:fixed;z-index:7;left:0;right:0;bottom:0;height:calc(120px +
 .dtb input{width:100%;margin:0;padding:6px;font-size:.8rem;text-align:center;direction:ltr;min-width:0}
 .dtb .mut{font-size:.76rem;line-height:1.3}
 .dtt{padding:5px 12px;font-size:.76rem;border-radius:99px}
-.fz{display:inline-flex;align-items:center;gap:4px}
+.fz{display:inline-flex;align-items:center;gap:4px;position:relative}.rtb{position:absolute;top:-9px;inset-inline-end:-6px;font-size:.68rem;line-height:1.5;padding:0 6px;border-radius:99px;background:var(--ac);color:#fff}
 .fz .fi{position:relative;display:inline-flex;align-items:center;justify-content:center}
 .fz .fi{transform-origin:50% 100%}.fz.fon .fi{animation:sway 2.8s ease-in-out infinite alternate}.fz.fon .eic{transform-origin:50% 100%;animation:lick 1.3s ease-in-out infinite alternate;filter:drop-shadow(0 0 3px rgba(255,120,30,.6))}@keyframes sway{0%{transform:skewX(-3deg)}100%{transform:skewX(3deg)}}@keyframes lick{0%{transform:scale(1,1)}100%{transform:scale(.98,1.04)}}}
 .chip.dim{opacity:.45}.hr{flex-wrap:wrap;row-gap:6px}
@@ -1094,7 +1094,7 @@ function restoreBox(){
  const lost=lostDays();
  if(!lost)return "";
  rtNorm();
- if(me.rt>0)return `<div style="margin:10px 0"><button data-rs="1" style="padding:8px 14px">↩ رجّع الاستريك (${lost} يوم)</button></div>`;
+ if(me.rt>0)return `<div style="margin:10px 0"><button data-rs="1" style="padding:8px 14px">↩ رجّع 🔥 (${lost} يوم)</button></div>`;
  return `<div class="mut" style="margin:10px 0">مفيش رجوع متاح دلوقتي</div>`;
 }
 function prayDays(){const s=new Set();for(const d in me.log){const l=me.log[d]||{};if(PR.some(x=>l[x]))s.add(d)}if(me.rs)s.add(me.rs);return s}
@@ -1134,7 +1134,7 @@ function render(){const A=$("app"),H=$("hd");
   A.innerHTML=`<div class="card hero"><div class="candle"><div class="flame"></div><div class="wax"></div></div><h1>${t("appT")}</h1><div class="mut">${t("sub")}</div><p class="err" id="fe">${esc(le)}</p><button class="big gbtn" id="fs">${googleBtnHTML()}</button><p class="mut">${t("saved")}</p><p class="mut ${dbDone&&!db?"":"hide"}" id="locn">${t("loc")}</p></div>`;
   $("fs").onclick=signIn;return}
  const cd=cop(TD),td=day(),P=plan(),S0=TD<START?START:TD,fd=n=>new Date(2027,0,Math.max(n,1)),YE=new Date(2027,11,31),dfm=d=>d.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"});
- if(me)me.sp=strkT(prayDays());H.innerHTML=`<div class="hr">${avatar(me,46)}<span class="chip fz ${Number(me.sp)>0&&prayDays().has(dkey())?"fon":"foff"}"><span class="fi">${eic("fire")}</span> ${me.sp||0}</span><span class="chip ${prayDays().has(dkey())?"":"dim"}">${prayDays().size} ${eic("candle")}</span><span class="chip ${readDaysSet().has(dkey())?"":"dim"}">${readDaysSet().size} ${eic("book")}</span><span class="chip">${eic("star")} ${me.points||0}</span></div><div class="dt"><b>${fmt(TD)}</b><div>${cd.d} ${CM[L][cd.m]} ${cd.y} للشهداء</div></div>`;
+ if(me)me.sp=strkT(prayDays());H.innerHTML=`<div class="hr">${avatar(me,46)}<span class="chip fz ${Number(me.sp)>0&&prayDays().has(dkey())?"fon":"foff"}"><span class="fi">${eic("fire")}</span> ${me.sp||0}${rtOf(me)>0?`<b class="rtb">+${rtOf(me)}</b>`:""}</span><span class="chip ${prayDays().has(dkey())?"":"dim"}">${prayDays().size} ${eic("candle")}</span><span class="chip ${readDaysSet().has(dkey())?"":"dim"}">${readDaysSet().size} ${eic("book")}</span><span class="chip">${eic("star")} ${me.points||0}</span></div><div class="dt"><b>${fmt(TD)}</b><div>${cd.d} ${CM[L][cd.m]} ${cd.y} للشهداء</div></div>`;
  const av=H.querySelector(".av");if(av){av.onclick=openPf;av.title="الملف الشخصي"}
  const row=(k,tt,sub,on)=>`<div class="task ${on?"on":""}" data-k="${k}"><span class="chk">${on?"✓":""}</span><b>${tt}<small>${sub}</small></b></div>`;
 const rd=k=>{const done=td[k]>0,c=dayCh(k,IDX),lb=dl(k,IDX);return row(k,(k=="nt"?"📖 ":"📜 ")+t(k),lb?lb+" ("+c+" "+t("ch")+")":t("none"),done)};
@@ -1162,7 +1162,7 @@ const rd=k=>{const done=td[k]>0,c=dayCh(k,IDX),lb=dl(k,IDX);return row(k,(k=="nt
   ${dtCard()}<div class="card"><h2>${t("mine")}</h2><p class="mut">${t("note")}</p>
   <div class="two"><select id="bnt">${bo("nt")}</select><input id="cnt" type="number" min="1" inputmode="numeric" placeholder="${t("chap")}"></div><button data-set="nt" style="width:100%;margin:4px 0 12px">${t("set")} — ${t("nt")}</button>
   <div class="two"><select id="bot">${bo("ot")}</select><input id="cot" type="number" min="1" inputmode="numeric" placeholder="${t("chap")}"></div><button data-set="ot" style="width:100%;margin-top:4px">${t("set")} — ${t("ot")}</button><p class="mut" id="xm">${esc(xm)}</p></div>
-  <details class="card" id="dtl" ${openDet?"open":""}><summary><b>🏆 تفاصيل التحدي</b></summary><div class="mut">${t("full")}</div><div class="mut" style="margin-top:8px">🔥 بيتحسب بالأيام المتتالية اللي بتصلّي فيها، ولازم تصلّي النهارده عشان يفضل. لو فاتك يوم ومصلّتش النهارده بيقف عند صفر.<br>↩ <b>رجوع الاستريك:</b> لما يقف الاستريك تقدر ترجّعه من هنا، والرجوع بيتاخد مرة في الشهر.</div>${restoreBox()}${cb("nt",P.rN,P.dn)}${cb("ot",P.rO,P.dO)}<p class="mut" style="margin:14px 0 4px">${aft}</p><p style="margin:4px 0 0">${both?"":(lastD<=YE?t("okyear"):t("lateyear"))+" ("+dfm(YE)+")"}</p></details>
+  <details class="card" id="dtl" ${openDet?"open":""}><summary><b>🏆 تفاصيل التحدي</b></summary><div class="mut">${t("full")}</div><div class="mut" style="margin-top:8px">🔥 بيتحسب بالأيام المتتالية اللي بتصلّي فيها، ولازم تصلّي النهارده عشان يفضل. لو فاتك يوم ومصلّتش النهارده بيقف عند صفر.<br>↩ <b>رجوع 🔥:</b> لما يقف 🔥 تقدر ترجّعه من هنا، والرجوع بيتاخد مرة في الشهر.</div>${restoreBox()}${cb("nt",P.rN,P.dn)}${cb("ot",P.rO,P.dO)}<p class="mut" style="margin:14px 0 4px">${aft}</p><p style="margin:4px 0 0">${both?"":(lastD<=YE?t("okyear"):t("lateyear"))+" ("+dfm(YE)+")"}</p></details>
   
   <div class="card" id="myv"><h2>الآيات اللي عجبتني</h2>${(me.verses||[]).length?[...me.verses].reverse().map(y=>`<div class="vs"><p class="verse">${esc(y.text)}</p><div class="mut">${esc(y.ref)}</div><button data-dv="${esc(y.ref)}">حذف</button></div>`).join(""):'<p class="mut">لسه مفيش آيات. لما تعلّم قراية وتكتب آية هتظهر هنا.</p>'}</div>
   <div class="acc"><div class="who">${avatar(me,48)}<div class="wn"><b>${esc(me.name)}</b><span class="mut">${Number(me.points)||0} ${t("pp")}</span></div></div><div class="acb"><button id="pfb">الملف الشخصي والمظهر</button><button id="lo">${t("out")}</button></div></div>
