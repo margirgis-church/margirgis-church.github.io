@@ -229,7 +229,7 @@ body::after{position:fixed;z-index:7;left:0;right:0;bottom:0;height:calc(120px +
 #pfh{margin:8px 0 0;line-height:1.6}
 .offb{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:12;display:block;max-width:min(440px,calc(100vw - 20px));padding:7px 14px;border-radius:14px;font-size:.78rem;font-weight:700;line-height:1.5;text-align:center;background:#b45309;color:#fff;box-shadow:0 4px 16px #0006}
 .offb.ok{background:#15803d}
-.gmsg{text-align:center;padding:14px 16px}.gmsg b{font-size:1.05rem}.gmsg .mut{margin-top:4px;font-size:.95rem;color:var(--txt)}
+.gmsg{text-align:start;padding:14px 16px}.gmsg b{font-size:1.05rem}.gmsg .mut{margin-top:4px;font-size:.95rem;color:var(--txt)}
 #app>.gmsg{grid-column:1/-1}
 .dtq{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dtb{aspect-ratio:1/1;background:var(--in);border-radius:18px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-width:0;overflow:hidden}
@@ -237,6 +237,10 @@ body::after{position:fixed;z-index:7;left:0;right:0;bottom:0;height:calc(120px +
 .dtb input{width:100%;margin:0;padding:6px;font-size:.8rem;text-align:center;direction:ltr;min-width:0}
 .dtb .mut{font-size:.76rem;line-height:1.3}
 .dtt{padding:5px 12px;font-size:.76rem;border-radius:99px}
+.fz{display:inline-flex;align-items:center;gap:4px}
+.fz.fon .eic{animation:fire 1.1s infinite ease-in-out}
+.chip.dim{opacity:.45}.hr{flex-wrap:wrap;row-gap:6px}
+.fz.foff{opacity:.5}.fz.foff .eic{filter:grayscale(1);animation:fire 3.4s infinite ease-in-out}
 </style>
 </head>
 <body>
@@ -1019,7 +1023,25 @@ function grpCsv(g){
  if(!(isBase()||myGroups().includes(g)))return;
  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',d=x=>x?new Date(x).toLocaleString("en-GB"):"";
  const rows=admSorted().filter(p=>p.name&&!isStaffP(p)&&admGrp(p)===g);
- const csv="\uFEFF"+[["الاسم","النقط","صلاة (أيام)","قراية (أيام)","العهد الجديد","العهد القديم","آخر دخول"].map(q).join(","),...rows.map(p=>[p.name,p.points||0,p.sp||0,p.sr||0,p.nt||0,p.ot||0,d(p.lastSeen)].map(q).join(","))].join("\r\n");
+ const L1=[["الاسم","النقط","نقط إضافية","الاستريك الحالي","أيام الصلاة","أيام القراية","رجوع الاستريك المتاح","آخر رجوع","العهد الجديد (من 260)","العهد القديم (من 929)","آخر تناول","آخر اعتراف","آخر دخول"]];
+ rows.forEach(p=>{
+  const lg=p.log||{};let pd=0,rd=0;
+  Object.keys(lg).forEach(k=>{const l=lg[k]||{};if(PR.some(x=>l[x]))pd++;if(l.nt>0||l.ot>0)rd++});
+  L1.push([p.name,p.points||0,p.bonus||0,p.sp||0,pd,rd,rtOf(p),p.rs||"",p.nt||0,p.ot||0,(p.dts&&p.dts.nt)||"",(p.dts&&p.dts.cf)||"",d(p.lastSeen)]);
+ });
+ const L2=[["الاسم","التاريخ","الصلوات","العهد الجديد","العهد القديم","رجوع الاستريك"]];
+ rows.forEach(p=>{
+  const lg=p.log||{};
+  Object.keys(lg).sort().forEach(k=>{
+   const l=lg[k]||{};
+   const pr=PR.filter(x=>l[x]).map(x=>PN.ar[PR.indexOf(x)]).join("، ");
+   const hasR=l.nt>0||l.ot>0;
+   const isRs=p.rs===k;
+   if(!pr&&!hasR&&!isRs)return;
+   L2.push([p.name,k,pr,hasR&&l.nt>0?(l.lnt||""):"",hasR&&l.ot>0?(l.lot||""):"",isRs?"نعم":""]);
+  });
+ });
+ const csv="\uFEFF"+[...L1.map(r=>r.map(q).join(",")),"",...L2.map(r=>r.map(q).join(","))].join("\r\n");
  download(gn(g)+".csv",csv,"text/csv;charset=utf-8");
 }
 function srvCsv(){grpCsv(srvG)}
@@ -1060,6 +1082,19 @@ function showTab(){const A=$("app"),N=$("tabs"),on=!!(me&&logged);N.classList.to
 let setupGrp="",setupWh="",setupCh="";
 const sfxHTML=()=>{if((setupGrp||curGrp())!=="غير_ذلك")return "";const sty="width:100%;padding:13px;border-radius:14px;background:var(--in);color:var(--txt);border:0;font:inherit;text-align:center;text-align-last:center;margin:6px 0";return `<select id="sfw" style="${sty}"><option value="">من جوه الكنيسة ولا من بره؟</option><option value="in"${setupWh==="in"?" selected":""}>من جوه الكنيسة</option><option value="out"${setupWh==="out"?" selected":""}>من بره الكنيسة</option></select>${setupWh==="out"?`<input id="sfc" maxlength="40" placeholder="اكتب اسم كنيستك" value="${esc(setupCh)}" style="text-align:center">`:""}`};
 const sfxBind=()=>{const x=$("sfx");if(!x)return;x.innerHTML=sfxHTML();const w=$("sfw");if(w)w.onchange=()=>{setupWh=w.value;if(setupWh!=="out")setupCh="";sfxBind();const c=$("sfc");if(c&&setupWh==="out")c.focus()};const c=$("sfc");if(c)c.oninput=()=>{setupCh=c.value}};
+function readDaysSet(){const s=new Set();for(const d in me.log){const l=me.log[d]||{};if(l.nt>0||l.ot>0)s.add(d)}return s}
+function mIdx(s){const a=s.split("-");return +a[0]*12+ +a[1]}
+function rtOf(p){if(p.rtm===undefined)return 1;return (p.rt||0)+Math.max(0,mIdx(dkey().slice(0,7))-mIdx(p.rtm))}
+function rtNorm(){const cur=dkey().slice(0,7);if(me.rtm===undefined){me.rtm=cur;me.rt=1}else if(me.rtm!==cur){me.rt=(me.rt||0)+Math.max(0,mIdx(cur)-mIdx(me.rtm));me.rtm=cur}}
+function lostDays(){let s=0,d=new Date(TD);d.setDate(d.getDate()-1);const pd=prayDays();while(pd.has(dkey(d))){s++;d.setDate(d.getDate()-1)}return s}
+function restoreBox(){
+ if(prayDays().has(dkey()))return "";
+ const lost=lostDays();
+ if(!lost)return "";
+ rtNorm();
+ if(me.rt>0)return `<div style="margin:10px 0"><button data-rs="1" style="padding:8px 14px">↩ رجّع الاستريك (${lost} يوم)</button></div>`;
+ return `<div class="mut" style="margin:10px 0">مفيش رجوع متاح دلوقتي</div>`;
+}
 function prayDays(){const s=new Set();for(const d in me.log){const l=me.log[d]||{};if(PR.some(x=>l[x]))s.add(d)}if(me.rs)s.add(me.rs);return s}
 function strkT(ds){return ds.has(dkey())?strk(ds):0}
 function greetCard(){
@@ -1070,13 +1105,9 @@ function greetCard(){
  let msg;
  if(pd.has(dkey()))msg="برافو، كمل وانتظر الجايزة 🎁";
  else if(pd.has(dkey(y)))msg="الاستريك وقف النهارده لأنك مصلّتش، صلّي وابدأ من جديد 🕯️";
- else if(gap===2)msg="وحشتنا النهارده، تعالى نكمّل سوا 🙏";
- else msg="بقالي كتير ما شفتكش 😉";
- const lost=(()=>{let s=0,d=new Date(TD);d.setDate(d.getDate()-1);while(pd.has(dkey(d))){s++;d.setDate(d.getDate()-1)}return s})();
- const usedMo=!!(me.rs&&me.rs.slice(0,7)===dkey().slice(0,7));
- let rb="";
- if(!pd.has(dkey())&&lost>0){rb=usedMo?'<div class="mut" style="font-size:.8rem;margin-top:8px">استخدمت رجوع الاستريك الشهر ده، هيبقى متاح الشهر الجاي</div>':`<button data-rs="1" style="margin-top:8px;padding:6px 14px;font-size:.84rem">↩ رجّع الاستريك (${lost} يوم)</button>`}
- return `<div class="card gmsg"><b>${n} عامل إيه؟</b><div class="mut">${msg}</div>${rb}</div>`;
+ else if(gap===2)msg="وحشتنا النهارده، صلّي وكمّل معانا 💛";
+ else msg="بقالي كتير ما شفتكش، تعالى نصلّي سوا 🙏";
+ return `<div class="card gmsg"><b>${n} عامل إيه؟</b><div class="mut">${msg}</div></div>`;
 }
 function dtCard(){
  const v=k=>(me.dts&&me.dts[k])||"";
@@ -1101,7 +1132,7 @@ function render(){const A=$("app"),H=$("hd");
   A.innerHTML=`<div class="card hero"><div class="candle"><div class="flame"></div><div class="wax"></div></div><h1>${t("appT")}</h1><div class="mut">${t("sub")}</div><p class="err" id="fe">${esc(le)}</p><button class="big gbtn" id="fs">${googleBtnHTML()}</button><p class="mut">${t("saved")}</p><p class="mut ${dbDone&&!db?"":"hide"}" id="locn">${t("loc")}</p></div>`;
   $("fs").onclick=signIn;return}
  const cd=cop(TD),td=day(),P=plan(),S0=TD<START?START:TD,fd=n=>new Date(2027,0,Math.max(n,1)),YE=new Date(2027,11,31),dfm=d=>d.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"});
- if(me)me.sp=strkT(prayDays());H.innerHTML=`<div class="hr">${avatar(me,46)}<span class="chip">${eic("star")} ${me.points}</span><span class="chip">${Number(me.sp)>0?eic("fire")+" ":""}${me.sp||0} ${eic("candle")}</span><span class="chip">${Number(me.sr)>0?eic("fire")+" ":""}${me.sr||0} ${eic("book")}</span></div><div class="dt"><b>${fmt(TD)}</b><div>${cd.d} ${CM[L][cd.m]} ${cd.y} للشهداء</div></div>`;
+ if(me)me.sp=strkT(prayDays());H.innerHTML=`<div class="hr">${avatar(me,46)}<span class="chip fz ${Number(me.sp)>0&&prayDays().has(dkey())?"fon":"foff"}">${eic("fire")} ${me.sp||0}</span><span class="chip ${prayDays().has(dkey())?"":"dim"}">${prayDays().size} ${eic("candle")}</span><span class="chip ${readDaysSet().has(dkey())?"":"dim"}">${readDaysSet().size} ${eic("book")}</span><span class="chip">${eic("star")} ${me.points||0}</span></div><div class="dt"><b>${fmt(TD)}</b><div>${cd.d} ${CM[L][cd.m]} ${cd.y} للشهداء</div></div>`;
  const av=H.querySelector(".av");if(av){av.onclick=openPf;av.title="الملف الشخصي"}
  const row=(k,tt,sub,on)=>`<div class="task ${on?"on":""}" data-k="${k}"><span class="chk">${on?"✓":""}</span><b>${tt}<small>${sub}</small></b></div>`;
 const rd=k=>{const done=td[k]>0,c=dayCh(k,IDX),lb=dl(k,IDX);return row(k,(k=="nt"?"📖 ":"📜 ")+t(k),lb?lb+" ("+c+" "+t("ch")+")":t("none"),done)};
@@ -1129,12 +1160,12 @@ const rd=k=>{const done=td[k]>0,c=dayCh(k,IDX),lb=dl(k,IDX);return row(k,(k=="nt
   ${dtCard()}<div class="card"><h2>${t("mine")}</h2><p class="mut">${t("note")}</p>
   <div class="two"><select id="bnt">${bo("nt")}</select><input id="cnt" type="number" min="1" inputmode="numeric" placeholder="${t("chap")}"></div><button data-set="nt" style="width:100%;margin:4px 0 12px">${t("set")} — ${t("nt")}</button>
   <div class="two"><select id="bot">${bo("ot")}</select><input id="cot" type="number" min="1" inputmode="numeric" placeholder="${t("chap")}"></div><button data-set="ot" style="width:100%;margin-top:4px">${t("set")} — ${t("ot")}</button><p class="mut" id="xm">${esc(xm)}</p></div>
-  <details class="card" id="dtl" ${openDet?"open":""}><summary><b>🏆 تفاصيل التحدي</b></summary><div class="mut">${t("full")}</div><div class="mut" style="margin-top:8px">🔥 <b>الاستريك:</b> بيتحسب بالأيام المتتالية اللي بتصلّي فيها، ولازم تصلّي النهارده عشان يفضل. لو فاتك يوم ومصلّتش النهارده بيقف عند صفر.<br>↩ <b>رجوع الاستريك:</b> تقدر ترجّع الاستريك اللي ضاع مرة واحدة في الشهر بس، من كارت الترحيب في أول الصفحة، وكل شهر ليه مرة جديدة.</div>${cb("nt",P.rN,P.dn)}${cb("ot",P.rO,P.dO)}<p class="mut" style="margin:14px 0 4px">${aft}</p><p style="margin:4px 0 0">${both?"":(lastD<=YE?t("okyear"):t("lateyear"))+" ("+dfm(YE)+")"}</p></details>
+  <details class="card" id="dtl" ${openDet?"open":""}><summary><b>🏆 تفاصيل التحدي</b></summary><div class="mut">${t("full")}</div><div class="mut" style="margin-top:8px">🔥 بيتحسب بالأيام المتتالية اللي بتصلّي فيها، ولازم تصلّي النهارده عشان يفضل. لو فاتك يوم ومصلّتش النهارده بيقف عند صفر.<br>↩ <b>رجوع الاستريك:</b> لما يقف الاستريك تقدر ترجّعه من هنا، والرجوع بيتاخد مرة في الشهر.</div>${restoreBox()}${cb("nt",P.rN,P.dn)}${cb("ot",P.rO,P.dO)}<p class="mut" style="margin:14px 0 4px">${aft}</p><p style="margin:4px 0 0">${both?"":(lastD<=YE?t("okyear"):t("lateyear"))+" ("+dfm(YE)+")"}</p></details>
   
   <div class="card" id="myv"><h2>الآيات اللي عجبتني</h2>${(me.verses||[]).length?[...me.verses].reverse().map(y=>`<div class="vs"><p class="verse">${esc(y.text)}</p><div class="mut">${esc(y.ref)}</div><button data-dv="${esc(y.ref)}">حذف</button></div>`).join(""):'<p class="mut">لسه مفيش آيات. لما تعلّم قراية وتكتب آية هتظهر هنا.</p>'}</div>
   <div class="acc"><div class="who">${avatar(me,48)}<div class="wn"><b>${esc(me.name)}</b><span class="mut">${Number(me.points)||0} ${t("pp")}</span></div></div><div class="acb"><button id="pfb">الملف الشخصي والمظهر</button><button id="lo">${t("out")}</button></div></div>
   <div class="lbp" id="lbx"></div>`;
- A.querySelectorAll("[data-dk]").forEach(e=>e.onchange=()=>{me.dts=me.dts||{};const k=e.dataset.dk;if(!e.value)delete me.dts[k];else me.dts[k]=e.value>dkey()?dkey():e.value;save()});A.querySelectorAll("[data-dkt]").forEach(e=>e.onclick=()=>{me.dts=me.dts||{};me.dts[e.dataset.dkt]=dkey();save()});A.querySelectorAll("[data-rs]").forEach(e=>e.onclick=()=>{me.rs=dkey();save()});A.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>toggle(e.dataset.k));A.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>more(e.dataset.x));A.querySelectorAll("[data-ux]").forEach(e=>e.onclick=()=>unmore(e.dataset.ux));
+ A.querySelectorAll("[data-dk]").forEach(e=>e.onchange=()=>{me.dts=me.dts||{};const k=e.dataset.dk;if(!e.value)delete me.dts[k];else me.dts[k]=e.value>dkey()?dkey():e.value;save()});A.querySelectorAll("[data-dkt]").forEach(e=>e.onclick=()=>{me.dts=me.dts||{};me.dts[e.dataset.dkt]=dkey();save()});A.querySelectorAll("[data-rs]").forEach(e=>e.onclick=()=>{rtNorm();if(me.rt>0){me.rt--;me.rs=dkey();save()}});A.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>toggle(e.dataset.k));A.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>more(e.dataset.x));A.querySelectorAll("[data-ux]").forEach(e=>e.onclick=()=>unmore(e.dataset.ux));
 A.querySelectorAll("[data-r]").forEach(e=>e.onclick=()=>toggleDay(e.dataset.r,cvd));A.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>{if(!e.disabled)goDay(+e.dataset.go)});{const c=A.querySelector(".dy.cur"),y=scrollY;if(c){c.scrollIntoView({inline:"center",block:"nearest"});scrollTo(0,y)}}const dt=$("dtl");if(dt)dt.ontoggle=()=>{openDet=dt.open};A.querySelectorAll("[data-m]").forEach(e=>e.onclick=()=>{const[k,n]=e.dataset.m.split(":");catchup(k,+n)});A.querySelectorAll("details.mis").forEach(e=>e.ontoggle=()=>{openMiss[e.dataset.d]=e.open});
  A.querySelectorAll("[data-dv]").forEach(e=>e.onclick=()=>{me.verses=me.verses.filter(y=>y.ref!=e.dataset.dv);save()});
  const cl=$("cald");if(cl)cl.ontoggle=()=>{calOpen=cl.open};
