@@ -239,13 +239,13 @@ body::after{position:fixed;z-index:7;left:0;right:0;bottom:0;height:calc(120px +
 .dtt{padding:5px 12px;font-size:.76rem;border-radius:99px}
 .fz{display:inline-flex;align-items:center;gap:4px}
 .fz .fi{position:relative;display:inline-flex;align-items:center;justify-content:center}
-.fz.fon .eic{filter:url(#fireFx)}}
+.fz .fi{transform-origin:50% 100%}.fz.fon .fi{animation:sway 2.8s ease-in-out infinite alternate}.fz.fon .eic{transform-origin:50% 100%;animation:lick 1.3s ease-in-out infinite alternate;filter:drop-shadow(0 0 3px rgba(255,120,30,.6))}@keyframes sway{0%{transform:skewX(-3deg)}100%{transform:skewX(3deg)}}@keyframes lick{0%{transform:scale(1,1)}100%{transform:scale(.98,1.04)}}}
 .chip.dim{opacity:.45}.hr{flex-wrap:wrap;row-gap:6px}
 .fz.foff{opacity:.5}.fz.foff .eic{filter:grayscale(1)}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="fireFx" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.05 0.13" numOctaves="2" seed="7" result="n"><animate attributeName="baseFrequency" values="0.05 0.13;0.03 0.16;0.06 0.11;0.05 0.13" dur="1.8s" repeatCount="indefinite"/><animate attributeName="seed" values="7;8;9;10;7" dur="1.8s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="3" result="gb"/><feFlood flood-color="#ff7a1a" flood-opacity="0.55"/><feComposite in2="gb" operator="in" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="d"/></feMerge></filter></defs></svg>
+
 <canvas id="snow" aria-hidden="true"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="fg1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d00"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient><linearGradient id="fg2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff9a2e"/><stop offset="1" stop-color="#ffd23f"/></linearGradient><linearGradient id="fg3" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#fff3a0"/></linearGradient></defs></svg>
 <button class="fab" id="thm">🌓</button>
