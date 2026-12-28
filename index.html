@@ -696,6 +696,8 @@ const MK=`<span class="mk">Designed by Eng/Mark ✝ &amp; Eng/Bop</span>`;
 const norm=s=>String(s||"").normalize("NFKC").replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim().toLowerCase();
 const hid=s=>"n"+[...new TextEncoder().encode(norm(s))].map(b=>b.toString(16).padStart(2,"0")).join("");
 const cleanName=s=>String(s||"").replace(/\s+/g," ").trim().slice(0,30);
+const twoNames=s=>cleanName(s).split(" ").filter(w=>w.length>1).length>=2;
+const TWO_MSG="اكتب اسمك ثنائي (الاسم واسم الأب)";
 const devId=()=>{try{let v=localStorage.getItem("oid");if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("oid",v)}return "d"+v}catch(e){return "d"+Math.random().toString(36).slice(2)}};
 function syncEv(){if(!me||!me.ev)return;for(const date of Object.keys(me.ev)){const [y,mo,da]=date.split("-").map(Number);const n=Math.round((new Date(y,mo-1,da)-START)/864e5)+1;me.ev[date]=(me.ev[date]||[]).filter(x=>{if(x.type!=="nt"&&x.type!=="ot")return true;if(n<1||n>365)return false;return !!rdm(x.type)[n]})}}
 function save(skip){syncEv();if(me&&adminEmail)me.em=normEm(adminEmail);calc();me.owner=owner;grpTag();me.v=2;me.lastSeen=Date.now();render();try{localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}if(!skip)pushDb()}
@@ -744,6 +746,7 @@ async function signIn(){
 }
  function doSetup(){
   const v=cleanName($("sfn")?$("sfn").value:"");
+ if(!twoNames(v)){const e=$("sfe");if(e)e.textContent=TWO_MSG;return}
   if(!v){const e=$("sfe");if(e)e.textContent="اكتب اسمك الأول";return}
   const sg=$("sfg");if(sg){if(!sg.value){const e=$("sfe");if(e)e.textContent="اختار خدمتك";return}setupGrp=sg.value;if(sg.value==="غير_ذلك"){const e=$("sfe");if(!setupWh){if(e)e.textContent="اختار من جوه الكنيسة ولا من بره";return}if(setupWh==="out"){const cv=cleanName($("sfc")?$("sfc").value:setupCh);if(!cv){if(e)e.textContent="اكتب اسم كنيستك";return}setupCh=cv}}try{localStorage.setItem("grp",sg.value);if(sg.value==="غير_ذلك")localStorage.setItem("chu",setupWh==="out"?"بره الكنيسة: "+setupCh:"جوه الكنيسة");else localStorage.removeItem("chu")}catch(e){}}
   const pb=$("sfpub");if(pb)setupPub=!!pb.checked;
@@ -778,7 +781,7 @@ async function login(name,photo,auto){
 async function claim(key){try{const ref=db.doc("players/"+key);let a=null;try{a=await ref.acquire({holder:owner,ttlMs:8000})}catch(e){}
  if(a&&!a.acquired)return "busy";
  const s=await ref.get();if(s.exists){const o=s.data().owner;if(!mine(s.data()))return "taken"}return "ok"}catch(e){return e.code=="permission-denied"?"taken":"ok"}}
-async function rename(v){const nn=cleanName(v);if(!nn)return "اكتب اسم";const key=hid(nn);
+async function rename(v){const nn=cleanName(v);if(!nn)return "اكتب اسم";if(nn!==me.name&&!twoNames(nn))return TWO_MSG;const key=hid(nn);
  if(key==uid){me.name=nn;try{localStorage.setItem("nm",nn)}catch(e){}save();return ""}
  if(all.some(p=>p.id==key&&p.owner!==owner))return t("taken");
  if(db){const c=await claim(key);if(c=="taken")return t("taken");if(c=="busy")return "حاول تاني كمان ثانية"}
@@ -1072,7 +1075,7 @@ async function admSetGrp(id,g){
  }catch(e){alert("ماحصلش: "+(e.code||e.message));renderAdmin()}
 }
 async function admSetPoints(id){
- if(!isAdmin())return;
+ if(!isBase())return;
  const p=all.find(x=>x.id===id);if(!p)return;
  if(!db)return alert("فايربيز مش متصل");
  const base=(Number(p.points)||0)-(Number(p.bonus)||0);
@@ -1087,7 +1090,7 @@ async function admSetPoints(id){
  }catch(e){alert("ماحصلش: "+(e.code||e.message))}
 }
 async function admReset(id){
- if(!isAdmin()||!db)return;
+ if(!isBase()||!db)return;
  const p=all.find(x=>x.id===id);if(!p)return;
  if(p.king&&p.owner!==owner)return alert("ده حساب مدير، محدش يقدر يصفّره");
  if(!confirm("تصفير كل تقدم "+(p.name||id)+"؟ مش هينفع ترجع."))return;
@@ -1098,7 +1101,7 @@ async function admReset(id){
  }catch(e){alert("ماحصلش: "+(e.code||e.message))}
 }
 async function admDel(id){
- if(!isAdmin()||!db)return;
+ if(!isBase()||!db)return;
  const p=all.find(x=>x.id===id);if(!p)return;
  if(p.king&&p.owner!==owner)return alert("ده حساب مدير، محدش يقدر يمسحه");
  if(!confirm("حذف حساب "+(p.name||id)+" نهائيًا؟"))return;
@@ -1117,12 +1120,12 @@ function admList(){
    <b style="min-width:22px">${i+1}</b>${avatar(p,34)}
    <div style="flex:1;min-width:0"><b>${esc(p.name||"?")}${p.king?' <span style="font-size:.72rem;color:#d4a017">· Head Manager</span>':(Array.isArray(p.staff)&&p.staff.length?' <span style="font-size:.72rem;color:#d4a017">· Manager</span>':"")}</b>${admG==="*"&&String(p.grp||"").trim()?` <span class="mut" style="font-size:.72rem">· مجموعة ${esc(String(p.grp).trim())}</span>`:""}${p.ch?` <span class="mut" style="font-size:.72rem">· ${esc(String(p.ch))}</span>`:""}${pubOk(p)?"":' <span class="mut" style="font-size:.72rem">· مخفي من الترتيب</span>'}<div class="mut" style="font-size:.72rem;overflow:hidden;text-overflow:ellipsis">${Number(p.points)||0} ${t("pp")}${Number(p.bonus)?` · تعديل ${Number(p.bonus)>0?"+":""}${Number(p.bonus)}`:""} · عهد ${Number(p.nt)||0}/${Number(p.ot)||0} · ${admWhen(p.lastSeen)}</div></div>
   </div>
-  <div class="two" style="margin-top:8px">
+  <div class="two${isBase()?"":" hide"}" style="margin-top:8px">
    <button data-aps="${esc(p.id)}" style="background:var(--in);color:var(--txt)">✏️ النقط</button>
    <button data-ars="${esc(p.id)}" style="background:var(--in);color:var(--txt)">♻️ تصفير</button>
   </div>
   ${isBase()&&!p.king?`<select data-agp="${esc(p.id)}" style="width:100%;margin-top:6px;padding:11px;border-radius:12px;background:var(--in);color:var(--txt);border:0;font:inherit;text-align:center;text-align-last:center">${allServices().map(g=>`<option value="${esc(g)}"${admGrp(p)===g?" selected":""}>الخدمة: ${esc(gn(g))}</option>`).join("")}${allServices().includes(admGrp(p))?"":`<option value="${esc(admGrp(p))}" selected>الخدمة: ${esc(gn(admGrp(p)))}</option>`}</select>`:""}
-  <button data-adel="${esc(p.id)}" style="width:100%;margin-top:6px;background:none;color:#e5534b;border:1px solid #e5534b">🗑 حذف</button>
+  <button data-adel="${esc(p.id)}" class="${isBase()?"":"hide"}" style="width:100%;margin-top:6px;background:none;color:#e5534b;border:1px solid #e5534b">🗑 حذف</button>
  </div>`).join("");
  E.querySelectorAll("[data-aps]").forEach(b=>b.onclick=()=>admSetPoints(b.dataset.aps));
  E.querySelectorAll("[data-ars]").forEach(b=>b.onclick=()=>admReset(b.dataset.ars));
@@ -1301,7 +1304,7 @@ function render(){const A=$("app"),H=$("hd");
   $("tabs").classList.add("hide");tab=0;var _ad=$("admp");if(_ad)_ad.classList.add("hide");
   const nm=(()=>{try{return localStorage.getItem("nm")||""}catch(e){return""}})(),le=lerr;lerr="";
   if(setupMode){
-   A.innerHTML=`<div class="card hero"><h1>${t("appT")}</h1><div class="mut">دخلت بجوجل ✅ — اختار الاسم اللي هيظهر في الترتيب</div><label class="pick" id="spk">${setupPhoto?`<img src="${esc(setupPhoto)}">`:esc((setupName||"?")[0])}</label><input id="sff" type="file" accept="image/*" class="hide"><input id="sfn" maxlength="30" placeholder="${t("nmph")}" value="${esc(setupName)}" style="text-align:center">${isBase()?"":`<select id="sfg" style="width:100%;padding:13px;border-radius:14px;background:var(--in);color:var(--txt);border:0;font:inherit;text-align:center;text-align-last:center;margin:6px 0"><option value="">اختار خدمتك</option>${allServices().map(g=>`<option value="${esc(g)}"${((setupGrp||curGrp())===g)?" selected":""}>${esc(gn(g))}</option>`).join("")}</select><div id="sfx"></div>`}<label class="chkrow"><input id="sfpub" type="checkbox"${setupPub?" checked":""}> اسمي يظهر في الـ Leaderboard</label><div class="mut" style="font-size:.74rem;margin:-2px 0 4px">لو شلت العلامة، اسمك مش هيظهر لباقي اللاعبين في الترتيب العام</div><p class="err" id="sfe">${esc(le)}</p><button class="big" id="sfs">${t("save")}</button><button class="big sec" id="sfo">مش أنا — استخدم حساب تاني</button><p class="mut">${t("saved")}</p></div>`;
+   A.innerHTML=`<div class="card hero"><h1>${t("appT")}</h1><div class="mut">دخلت بجوجل ✅ — اختار الاسم اللي هيظهر في الترتيب</div><label class="pick" id="spk">${setupPhoto?`<img src="${esc(setupPhoto)}">`:esc((setupName||"?")[0])}</label><input id="sff" type="file" accept="image/*" class="hide"><input id="sfn" maxlength="30" placeholder="اكتب اسمك ثنائي" value="${esc(setupName)}" style="text-align:center">${isBase()?"":`<select id="sfg" style="width:100%;padding:13px;border-radius:14px;background:var(--in);color:var(--txt);border:0;font:inherit;text-align:center;text-align-last:center;margin:6px 0"><option value="">اختار خدمتك</option>${allServices().map(g=>`<option value="${esc(g)}"${((setupGrp||curGrp())===g)?" selected":""}>${esc(gn(g))}</option>`).join("")}</select><div id="sfx"></div>`}<label class="chkrow"><input id="sfpub" type="checkbox"${setupPub?" checked":""}> اسمي يظهر في الـ Leaderboard</label><div class="mut" style="font-size:.74rem;margin:-2px 0 4px">لو شلت العلامة، اسمك مش هيظهر لباقي اللاعبين في الترتيب العام</div><p class="err" id="sfe">${esc(le)}</p><button class="big" id="sfs">${t("save")}</button><button class="big sec" id="sfo">مش أنا — استخدم حساب تاني</button><p class="mut">${t("saved")}</p></div>`;
    $("spk").onclick=()=>$("sff").click();
    $("sff").onchange=async e=>{const f=e.target.files[0];if(!f)return;const ph=await shrink(f);if(ph){setupPhoto=ph;$("spk").innerHTML=`<img src="${ph}">`}};
    $("sfs").onclick=doSetup;$("sfn").onkeydown=e=>{if(e.key==="Enter")doSetup()};
