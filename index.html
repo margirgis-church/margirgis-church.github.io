@@ -1189,7 +1189,7 @@ function greetCard(){
 function dtCard(){
  const v=k=>(me.dts&&me.dts[k])||"";
  const ago=k=>{const x=v(k);if(!x)return "لسه ماتسجلش";const n=Math.round((TD-new Date(x+"T00:00:00"))/864e5);return n<=0?"النهارده":n===1?"من امبارح":"من "+n+" يوم"};
- const q=(k,tt)=>`<div class="dtb"><b>${tt}</b><input type="date" data-dk="${k}" value="${v(k)}" max="${dkey()}"><span class="mut">${ago(k)}</span><button class="dtt" data-dkt="${k}">النهارده</button>${v(k)?`<button class="dtt" data-dkx="${k}" style="background:#8b2e2e">حذف</button>`:""}</div>`;
+ const q=(k,tt)=>`<div class="dtb"><b>${tt}</b><input type="date" data-dk="${k}" value="${v(k)}" max="${dkey()}"><span class="mut">${ago(k)}</span><button class="dtt" data-dkt="${k}">النهارده</button><button class="dtt" data-dkx="${k}" style="background:#8b2e2e" ${v(k)?"":"disabled"}>حذف</button></div>`;
  return `<div class="card"><h2>🗓️ محطات مهمة</h2><div class="dtq">${q("nt","آخر مرة اتناولت")}${q("cf","آخر مرة اعتراف")}</div></div>`;
 }
 function nowHM(){const t=new Date();return String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")}
@@ -1238,7 +1238,7 @@ const rd=k=>{const done=td[k]>0,c=dayCh(k,IDX),lb=dl(k,IDX);return row(k,(k=="nt
   <div class="card"><h2>🕯️ ${t("agp")}</h2><div class="tiles">${PR.map((p,i)=>p==="pg"?"":row(p,PN[L][i],"",td[p])).join("")}</div></div>
   <div class="card"><h2>📖 ${t("bib")}</h2><div class="nv"><button class="${dst(cvd-1)}" data-go="${cvd-1}" ${cvd<=1?"disabled":""} aria-label="اليوم اللي قبله">›</button><div><b>اليوم ${cvd.toLocaleString("ar-EG")} من ٣٦٥</b><div class="mut">${dsh(cvd)}${cvd==IDX&&isOpen()?" · النهارده":""}</div><span class="bd ${sv}">${bt}</span></div><button class="${dst(cvd+1)}" data-go="${cvd+1}" ${cvd>=365?"disabled":""} aria-label="اليوم اللي بعده">‹</button></div>${dys}${dayInfo(cvd)}${cvd!=IDX?`<div class="mut" data-go="${IDX}" style="cursor:pointer;text-align:center;margin-bottom:8px">↩ ارجع لقراية النهارده</div>`:""}<div class="tiles">${rdv("nt")}${rdv("ot")}</div>${["nt","ot"].filter(k=>favDone(k)).map(k=>`<button data-fav="${k}" style="width:100%;margin:6px 0">⭐ آية عجبتني من ${k=="nt"?"العهد الجديد":"العهد القديم"}</button>`).join("")}${mr("nt")}${mr("ot")}${ms("nt")}${ms("ot")}${strip}</div>
   <div class="card"><h2>${t("fa")}</h2><div class="mut">${fmt(TD)}</div>${f[4]?`<div style="font-weight:900;font-size:1.05rem;margin:8px 0 2px">${f[4]}</div>`:""}<p style="font-size:1rem;line-height:1.9;margin:6px 0">«${f[fi[1]]}»</p><div style="color:var(--ac2)">— ${f[fi[0]]}</div><p class="mut">${t("fan")}</p></div>
-  <div class="card"><h2>${t("mine")}</h2><p class="mut">${t("note")}</p>
+  ${dtCard()}<div class="card"><h2>${t("mine")}</h2><p class="mut">${t("note")}</p>
   <div class="two"><select id="bnt">${bo("nt")}</select><input id="cnt" type="number" min="1" inputmode="numeric" placeholder="${t("chap")}"></div><button data-set="nt" style="width:100%;margin:4px 0 12px">${t("set")} — ${t("nt")}</button>
   <div class="two"><select id="bot">${bo("ot")}</select><input id="cot" type="number" min="1" inputmode="numeric" placeholder="${t("chap")}"></div><button data-set="ot" style="width:100%;margin-top:4px">${t("set")} — ${t("ot")}</button><p class="mut" id="xm">${esc(xm)}</p></div>
   <details class="card" id="dtl" ${openDet?"open":""}><summary><b>🏆 تفاصيل التحدي</b></summary><div class="mut">${t("full")}</div><div class="mut" style="margin-top:8px">🔥 بيتحسب بالأيام المتتالية اللي بتصلّي فيها، ولازم تصلّي النهارده عشان يفضل. لو فاتك يوم ومصلّتش النهارده بيقف عند صفر.<br>↩ <b>رجوع 🔥:</b> لما يقف 🔥 تقدر ترجّعه من هنا، والرجوع بيتاخد مرة في الشهر.</div>${restoreBox()}${cb("nt",P.rN,P.dn)}${cb("ot",P.rO,P.dO)}<p class="mut" style="margin:14px 0 4px">${aft}</p><p style="margin:4px 0 0">${both?"":(lastD<=YE?t("okyear"):t("lateyear"))+" ("+dfm(YE)+")"}</p></details>
@@ -1334,7 +1334,7 @@ function openLog(){
  d.querySelector("button").onclick=()=>{d.close();d.remove()};d.oncancel=()=>d.remove();
  d.showModal();
 }
-document.getElementById("pfb").addEventListener("click",()=>setTimeout(pfDt,0));
+const _pfb=document.getElementById("pfb");if(_pfb)_pfb.addEventListener("click",()=>setTimeout(pfDt,0));
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#pflog"))openLog()});
 </script>
 </body>
