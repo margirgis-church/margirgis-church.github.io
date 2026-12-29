@@ -392,6 +392,9 @@ body::after{position:fixed;z-index:7;left:0;right:0;bottom:0;height:calc(120px +
 .acc .acb button{margin:0;padding:11px 16px;border-radius:14px;font-weight:700;font-size:.92rem}
 .acc #lo{background:none;color:#e5534b;border:1px solid #e5534b}
 </style><div id="pf" class="hide"><div class="abc"><label class="pick" id="pfp"></label><input id="pff" type="file" accept="image/*" class="hide"><button id="pfr">إزالة الصورة</button><div class="pfsec"><h3>اسمك</h3><input id="pfn" maxlength="30"></div><div class="pfsec"><h3>المحطات</h3><button id="pflog" class="big" style="width:100%;margin-top:8px">📜 السجل</button></div><div class="pfsec"><h3>المظهر</h3><div class="seg" id="pfm"><button data-m="auto">🖥️ تلقائي</button><button data-m="light">☀️ فاتح</button><button data-m="dark">🌙 داكن</button></div></div><div class="pfsec"><h3>ثيم المناسبة</h3><div class="occ-c" id="pfoc"><button data-v="auto" style="--c1:#8b5cf6;--c2:#06b6d4"><i>✨</i>تلقائي</button><button data-v="christmas" style="--c1:#c81e1e;--c2:#1a8a4a"><i>🎄</i>الميلاد</button><button data-v="newyear" style="--c1:#1e3a8a;--c2:#d4a017"><i>🎆</i>رأس السنة</button><button data-v="epiphany" style="--c1:#0369a1;--c2:#0f8a7e"><i>🌊</i>الغطاس</button><button data-v="easter" style="--c1:#b45309;--c2:#7c3aed"><i>🕊️</i>القيامة</button><button data-v="nayrouz" style="--c1:#9a3412;--c2:#b45309"><i>🍇</i>النيروز</button><button data-v="jonah" style="--c1:#334155;--c2:#64748b"><i>🌙</i>يونان</button><button data-v="palm" style="--c1:#166534;--c2:#a16207"><i>✨</i>الشعانين</button><button data-v="maundy" style="--c1:#7f1d1d;--c2:#9a3412"><i>🕯️</i>خميس العهد</button><button data-v="friday" style="--c1:#27272a;--c2:#7f1d1d"><i>✝️</i>الجمعة العظيمة</button><button data-v="ascension" style="--c1:#1e4e7a;--c2:#e0b84f"><i>☁️</i>عيد الصعود</button><button data-v="none" style="--c1:#6b7280;--c2:#9ca3af"><i>⊘</i>بدون</button></div><div id="pfod" class="hide"><h3 style="margin-top:14px">مواعيد السمات (للكل)</h3><select id="odk"></select><label>من<input type="date" id="odf"></label><label>إلى<input type="date" id="odt"></label><button id="ods">حفظ الموعد</button> <button id="odr">رجّع التلقائي</button><div id="odm" class="mut"></div></div><select id="pfo" class="hide"><option value="auto">تلقائي (حسب التاريخ)</option><option value="christmas">عيد الميلاد</option><option value="newyear">رأس السنة</option><option value="epiphany">عيد الغطاس</option><option value="easter">عيد القيامة</option><option value="nayrouz">عيد النيروز</option><option value="none">بدون ثيم مناسبة</option><option value="jonah">صوم يونان</option><option value="palm">أحد الشعانين</option><option value="maundy">خميس العهد</option><option value="friday">الجمعة العظيمة</option><option value="ascension">عيد الصعود</option></select><label class="chkrow" id="pfsnr"><span>تلج في الخلفية (ثيم الكريسماس)</span><input id="pfsnow" type="checkbox"></label></div><p class="err" id="pfe"></p><div class="two"><button id="pfs">حفظ</button><button id="pfc" style="background:var(--in);color:var(--txt)">إغلاق</button></div><div id="pfgs" class="hide" style="margin-top:8px"><button id="pfgt" type="button" class="big" style="background:var(--in);color:var(--txt)">🔄 تغيير الخدمة</button><div id="pfgb" class="hide" style="margin-top:6px"><select id="pfg" style="width:100%;padding:12px;border-radius:12px;background:var(--in);color:var(--txt);border:0;font:inherit;text-align:center;text-align-last:center;margin-top:6px"></select><div id="pfx"></div><p class="err" id="pfge"></p><button id="pfgsv" type="button" class="big">حفظ الخدمة</button></div></div><button id="pfi" class="big hide" style="margin-top:8px;background:var(--in);color:var(--txt)">تثبيت التطبيق على جهازك</button><p class="mut" id="pfh"></p><button id="pfd" style="margin-top:14px;width:100%;background:none;color:#e5534b;border:1px solid #e5534b">حذف الحساب</button></div></div>
+<div id="cro" style="position:fixed;left:0;right:0;bottom:16px;z-index:99999;display:none;justify-content:center;padding:0 16px;pointer-events:none">
+  <button id="croI" type="button" style="pointer-events:auto;padding:10px 22px;border:0;border-radius:999px;background:#232063;color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 20px #0006">للتثبيت اضغط هنا</button>
+</div>
 <div class="wrap">
   <div class="tb"><div class="ch"><span id="ct"></span></div><span class="lgw" id="lgw"><button class="logo" id="lg" aria-label="about"></button><i class="rg"></i><i class="rg"></i><i class="rg"></i></span></div>
   <div id="er" class="hide" style="color:#ff8a8a;font-size:.8rem;text-align:center"></div>
@@ -1378,6 +1381,12 @@ initPWA();
 setInterval(applyOcc,300000);
 addEventListener("focus",()=>applyOcc());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyOcc()});
+const croStand=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+if(!croStand)$("cro").style.display="flex";else $("cro").remove();
+$("croI").onclick=async()=>{
+ if(installEv){await doInstall();$("cro").remove();return}
+ $("croI").textContent=isIOS()?"آيفون: زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية»":"اضغط ⋮ ثم «تثبيت التطبيق»";
+};
 init=true;render();
 $("pfp").onclick=()=>$("pff").click();
 $("pff").onchange=async e=>{const f=e.target.files[0];if(!f||!me)return;const ph=await shrink(f);if(ph){me.photo=ph;pfPhoto();save()}};
@@ -1421,15 +1430,16 @@ function openLog(){
  const SECS=[["pb","الصلاة: باكر"],["pn","الصلاة: النوم"],["pg","الصلاة: الغروب"],["po","الصلاة: أخرى"],["nt","العهد الجديد"],["ot","العهد القديم"],["تناول","التناول"],["اعتراف","الاعتراف"]];
  const show=()=>{
   const date=d.querySelector("#logd").value||dkey();
-  const L=((me&&me.ev&&me.ev[date])||[]).slice().sort((a,b)=>(a.t||"99:99").localeCompare(b.t||"99:99"));
+  const L=((me&&me.ev&&me.ev[date])||[]).map((x,i)=>({...x,i})).sort((a,b)=>(a.t||"99:99").localeCompare(b.t||"99:99"));
   if(!L.length){d.querySelector("#logl").innerHTML='<p class="mut">مفيش حاجة مسجلة في اليوم ده</p>';return}
   d.querySelector("#logl").innerHTML=SECS.map(([key,title])=>{
    const items=L.filter(x=>x.type===key);
    if(!items.length)return "";
-   return `<div style="margin:10px 0"><b>${title}</b>${items.map(x=>`<div style="padding:4px 0 4px 8px;border-bottom:1px solid rgba(127,127,127,.2)">${x.t?`<b>${x.t}</b> · `:""}${esc(x.label)}</div>`).join("")}</div>`;
+   return `<div style="margin:10px 0"><b>${title}</b>${items.map(x=>`<div style="padding:4px 0 4px 8px;border-bottom:1px solid rgba(127,127,127,.2)">${x.t?`<b>${x.t}</b> · `:""}${esc(x.label)}<button data-del="${x.i}" style="float:left;border:0;background:none;color:#e5534b;font-size:18px;cursor:pointer;padding:0 6px" aria-label="حذف">✕</button></div>`).join("")}</div>`;
   }).join("");
  };
  d.querySelector("#logd").onchange=show;show();
+ d.querySelector("#logl").onclick=e=>{const b=e.target.closest&&e.target.closest("[data-del]");if(!b)return;const date=d.querySelector("#logd").value||dkey();const arr=(me.ev&&me.ev[date])||[];const x=arr[+b.dataset.del];if(!x)return;if(!confirm("تشيل الحاجة دي من السجل؟"))return;arr.splice(+b.dataset.del,1);if(!arr.length)delete me.ev[date];if(PR.includes(x.type)&&me.log&&me.log[date])me.log[date][x.type]=0;if(x.dts&&me.dts)delete me.dts[x.type==="تناول"?"nt":"cf"];save();show()};
  d.querySelectorAll("[data-lk]").forEach(e=>e.onchange=()=>{me.dts=me.dts||{};const k=e.dataset.lk;evDts(null,k);if(!e.value)delete me.dts[k];else{me.dts[k]=e.value>dkey()?dkey():e.value;evAddDts(me.dts[k],k)}save();show()});
  d.querySelector("button").onclick=()=>{d.close();d.remove()};d.oncancel=()=>d.remove();
  d.showModal();
