@@ -311,7 +311,15 @@ body::after{position:fixed;z-index:7;left:0;right:0;bottom:0;height:calc(120px +
 /* الخلفية في الوضع الأفقي: طبقة ثابتة بتغطي الشاشة كلها */
 :root[data-occ] body{background:transparent !important}
 :root[data-occ] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--occ-img,none) center/cover no-repeat}
-@media (orientation:landscape){:root[data-occ] body::before{background-size:contain;background-color:#0b1030}}
+#bgw{display:none}
+:root[data-occ="christmas"]{--occ-r:.667}
+:root[data-occ="ascension"]{--occ-r:.6}
+@media (orientation:landscape){
+:root[data-occ]:not([data-occ="maundy"]) body::before{background:#0b1030}
+:root[data-occ]:not([data-occ="maundy"]) #bgw{display:flex;justify-content:center;direction:ltr;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#bgw i{flex:none;height:100%;aspect-ratio:var(--occ-r,.563);background:var(--occ-img,none) center/100% 100%}
+#bgw i:nth-child(even){transform:scaleX(-1)}
+}
 </style>
 </head>
 <body>
@@ -723,7 +731,7 @@ const TWO_MSG="اكتب اسمك ثنائي (الاسم واسم الأب)";
 const devId=()=>{try{let v=localStorage.getItem("oid");if(!v){v=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("oid",v)}return "d"+v}catch(e){return "d"+Math.random().toString(36).slice(2)}};
 function syncEv(){if(!me||!me.ev)return;for(const date of Object.keys(me.ev)){const [y,mo,da]=date.split("-").map(Number);const n=Math.round((new Date(y,mo-1,da)-START)/864e5)+1;me.ev[date]=(me.ev[date]||[]).filter(x=>{if(x.type!=="nt"&&x.type!=="ot")return true;if(n<1||n>365)return false;return !!rdm(x.type)[n]})}}
 function save(skip){syncEv();if(me&&adminEmail)me.em=normEm(adminEmail);calc();me.owner=owner;grpTag();me.v=2;me.lastSeen=Date.now();render();try{localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}if(!skip)pushDb()}
-let wr=false,dirty=false;
+let wr=false,dirty=false,reqSeen="";
 function pushDb(){if(!db||!me)return;if(wr){dirty=true;return}wr=true;const id=uid,o=JSON.parse(JSON.stringify(me));
  db.doc("players/"+id).set(o).then(()=>{if(saveErr){saveErr=false;render()}}).catch(()=>{if(!saveErr){saveErr=true;render()}}).then(()=>{wr=false;if(dirty){dirty=false;pushDb()}})}
 const ready=(async()=>{
@@ -796,9 +804,9 @@ async function login(name,photo,auto){
   let fresh=false;
   if(db&&(!d||!d.owner)){const c=await claim(key);if(c=="taken"){loginFail(t("taken"),auto);return}if(c=="busy"){loginFail("حاول تاني كمان ثانية",auto);return}fresh=true}
   if(!d){try{const x=JSON.parse(localStorage.getItem("me_"+key)||"null");if(x&&mine(x))d=x}catch(e){}}
-  uid=key;me=d||{name,photo:"",log:{},nt:0,ot:0,points:0,streak:0};me.name=me.name||name;if(photo)me.photo=photo;if(!isBase())me.pub=true;me.owner=owner;if(setupReq){me.req={g:setupReq,n:me.name};setupReq=""}grpTag();me.log=me.log||{};mig();mig2();me.nt=Math.min(me.nt||0,TOT.nt);me.ot=Math.min(me.ot||0,TOT.ot);logged=true;lerr="";setupMode=false;setupName="";setupPhoto="";setupPub=true;
+  uid=key;me=d||{name,photo:"",log:{},nt:0,ot:0,points:0,streak:0};me.name=me.name||name;if(photo)me.photo=photo;if(!isBase())me.pub=true;me.owner=owner;const newReq=!!setupReq;if(setupReq){me.req={g:setupReq,n:me.name};setupReq=""}grpTag();me.log=me.log||{};mig();mig2();me.nt=Math.min(me.nt||0,TOT.nt);me.ot=Math.min(me.ot||0,TOT.ot);logged=true;lerr="";setupMode=false;setupName="";setupPhoto="";setupPub=true;
   try{localStorage.setItem("nm",me.name)}catch(e){}
-  busy=false;startAdminFeed(true);save(inDb&&!fresh);
+  busy=false;startAdminFeed(true);save(inDb&&!fresh&&!newReq);
  }catch(e){loginFail("حصلت مشكلة، جرّب تاني",auto)}}
 async function claim(key){try{const ref=db.doc("players/"+key);let a=null;try{a=await ref.acquire({holder:owner,ttlMs:8000})}catch(e){}
  if(a&&!a.acquired)return "busy";
@@ -1067,7 +1075,7 @@ function startAdminFeed(force){
  if(adminStop&&!force&&adminFeedOwner===owner)return;
  if(adminStop){try{adminStop()}catch(e){}adminStop=null}
  adminFeedOwner=owner;
- try{adminStop=db.all(rows=>{all=Array.isArray(rows)?rows:[];if(me&&logged){const m1=all.find(p=>p.id===uid);if(m1&&!m1.req&&me.req){delete me.req;try{localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}}const m0=all.find(p=>p.id===uid);if(m0&&m0.gl&&(m0.grp!==me.grp||!me.gl)){me.grp=m0.grp;me.gl=1;try{localStorage.setItem("grp",m0.grp);localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}}}if(me&&logged)renderLB();if(isAdmin()&&tab===4)renderAdmin();if(tab===5)renderServant()},()=>{})}catch(e){}
+ try{adminStop=db.all(rows=>{all=Array.isArray(rows)?rows:[];if(me&&logged){const m1=all.find(p=>p.id===uid);if(m1&&m1.req)reqSeen=uid;if(m1&&!m1.req&&me.req&&reqSeen===uid){reqSeen="";delete me.req;try{localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}}const m0=all.find(p=>p.id===uid);if(m0&&m0.gl&&(m0.grp!==me.grp||!me.gl)){me.grp=m0.grp;me.gl=1;try{localStorage.setItem("grp",m0.grp);localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}}}if(me&&logged)renderLB();if(isAdmin()&&tab===4)renderAdmin();if(tab===5)renderServant()},()=>{})}catch(e){}
 }
 async function download(name,text,type){
  try{
@@ -1428,11 +1436,13 @@ document.querySelectorAll("#pfm [data-m]").forEach(b=>b.onclick=()=>{const m=b.d
 try{new MutationObserver(syncPf).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","data-occ"]})}catch(e){}
 $("pfd").onclick=async()=>{const b=$("pfd");if(!me)return;
  if(b.dataset.s!="1"){b.dataset.s="1";b.textContent="متأكد؟ اضغط تاني لحذف حسابك نهائيًا";setTimeout(()=>{if(b.dataset.s=="1"){b.dataset.s="";b.textContent="حذف الحساب"}},5000);return}
- b.disabled=true;const id=uid;dirty=false;
- try{if(db)await db.doc("players/"+id).delete();try{localStorage.removeItem("me_"+id);localStorage.removeItem("nm")}catch(e){}
-  autoDone=true;logged=false;me=null;$("pf").classList.add("hide");render()}
- catch(e){$("pfe").textContent="ما قدرتش أحذف الحساب، جرّب تاني"}
- b.disabled=false;b.dataset.s="";b.textContent="حذف الحساب"};
+ b.disabled=true;const id=uid,old=me;dirty=false;logged=false;me=null;
+ if(adminStop){try{adminStop()}catch(e){}adminStop=null}
+ try{if(db){const ids=new Set([id]);if(authOn()&&owner){const q=await firebase.firestore().collection("players").where("owner","==",owner).get();q.docs.forEach(d=>ids.add(d.id))}
+   for(const x of ids){await db.doc("players/"+x).delete();try{localStorage.removeItem("me_"+x)}catch(e){}}}
+  try{["me_"+id,"nm","grp","chu"].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  if(authOn())await firebase.auth().signOut();location.reload()}
+ catch(e){me=old;logged=true;startAdminFeed(true);$("pfe").textContent="ما قدرتش أحذف الحساب: "+(e.code||e.message);b.disabled=false;b.dataset.s="";b.textContent="حذف الحساب"}};
 $("pf").onclick=e=>{if(e.target.id=="pf")$("pf").classList.add("hide")};
 $("pfn").onkeydown=e=>{if(e.key=="Enter")$("pfs").click()};
 $("pfs").onclick=async()=>{const r=await rename($("pfn").value);if(r)$("pfe").textContent=r;else $("pf").classList.add("hide")};
@@ -1471,5 +1481,6 @@ function openLog(){
 const _pfb=document.getElementById("pfb");if(_pfb)_pfb.addEventListener("click",()=>setTimeout(pfDt,0));
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#pflog"))openLog()});
 </script>
+<div id="bgw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 </body>
 </html>
