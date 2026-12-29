@@ -418,7 +418,18 @@ async function fbDb(){firebase.initializeApp(FB_CFG);const f=firebase.firestore(
  try{await f.enablePersistence({synchronizeTabs:true})}catch(e){}
  return{doc:p=>{const r=f.doc(p);return{get:()=>r.get(),set:o=>r.set(o),update:o=>r.update(o),delete:()=>r.delete(),
   acquire:o=>f.runTransaction(async t=>{const x=await t.get(r);if(!x.exists)t.set(r,{owner:o.holder,v:2,points:0,claimedAt:Date.now()});return{acquired:true}})}},
-  all:(ok,er)=>f.collection("players").onSnapshot(s=>ok(s.docs.map(d=>({id:d.id,...d.data()}))),er),
+  all:(ok,er)=>{
+    const players=f.collection("players"),parts={},stops=[];
+    const emit=()=>{const m={};Object.values(parts).forEach(arr=>arr.forEach(p=>m[p.id]=p));ok(Object.values(m))};
+    const listen=(key,q)=>q.onSnapshot(s=>{parts[key]=s.docs.map(d=>({id:d.id,...d.data()}));emit()},er);
+    if(isBase()){stops.push(listen("all",players))}
+    else{
+      stops.push(listen("pub",players.where("pub","==",true)));
+      stops.push(listen("own",players.where("owner","==",owner)));
+      f.collection("servants").doc(owner).get().then(s=>{const g=(s.exists&&Array.isArray(s.data().groups))?s.data().groups:[];if(g.length)stops.push(listen("grp",players.where("grp","in",g.slice(0,10))))}).catch(()=>{});
+    }
+    return()=>stops.forEach(x=>{try{x()}catch(e){}});
+  },
   collection:c=>({onSnapshot:(ok,er)=>f.collection(c).orderBy("points","desc").limit(20).onSnapshot(ok,er)})}}
 </script>
 <script>
@@ -460,7 +471,8 @@ const allServices=()=>[...SERVICES,...extraServices.filter(s=>!SERVICES.includes
 const SERVICES=["اعدادي_ولاد","اعدادي_بنات","ثانوي_ولاد","ثانوي_بنات","جامعيين","غير_ذلك"];
 const svcLink=g=>location.origin+location.pathname+"?g="+encodeURIComponent(g);
 async function copyTxt(s){try{await navigator.clipboard.writeText(s);alert("اتنسخ ✅")}catch(e){const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");alert("اتنسخ ✅")}catch(x){alert(s)}ta.remove()}}
-async function srvSave(n){await db.doc("config/admins").set({emails:extraAdmins,servants:n,services:extraServices});extraServants=n;renderAdmin()}
+let srvBackfill=false;
+async function srvSave(n){const old=extraServants;await db.doc("config/admins").set({emails:extraAdmins,servants:n,services:extraServices});const uids=[...new Set([...old,...n].map(x=>x.u).filter(Boolean))];await Promise.all(uids.map(u=>db.doc("servants/"+u).set({groups:n.filter(x=>x.u===u).map(x=>x.g)})));extraServants=n;renderAdmin()}
 async function admAddServant(){
  if(!isBase())return alert("بس المديرين يقدروا يضيفوا خدام");
  if(!db)return alert("فايربيز مش متصل");
@@ -1143,6 +1155,7 @@ function renderAdmin(){
  const E=$("admp");if(!E)return;
  if(isBase()&&me&&(me.grp||me.pub!==false||!me.king)){me.grp="";me.pub=false;me.king=1;try{save()}catch(e){}}
  if(!isAdmin()){E.innerHTML="";return}
+  if(!srvBackfill&&extraServants.length){srvBackfill=true;srvSave(extraServants).catch(()=>{})}
  const players=admSorted();
  const today=dkey();
  const active=players.filter(p=>p.lastSeen&&dkey(new Date(p.lastSeen))===today).length;
@@ -1387,9 +1400,10 @@ addEventListener("focus",()=>applyOcc());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyOcc()});
 const croStand=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 if(!croStand)$("cro").style.display="flex";else $("cro").remove();
-$("croI").onclick=async()=>{
+const croBtn=$("croI");
+if(croBtn)croBtn.onclick=async()=>{
  if(installEv){await doInstall();$("cro").remove();return}
- $("croI").textContent=isIOS()?"آيفون: زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية»":"اضغط ⋮ ثم «تثبيت التطبيق»";
+ croBtn.textContent=isIOS()?"آيفون: زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية»":"اضغط ⋮ ثم «تثبيت التطبيق»";
 };
 init=true;render();
 $("pfp").onclick=()=>$("pff").click();
