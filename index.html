@@ -919,7 +919,8 @@ async function occSet(v){
  try{if(!db)throw 0;await db.doc("config/occ").set({r:n});occR=n;localStorage.setItem("occR",JSON.stringify(n));applyOcc();odShow();$("odm").textContent="اتحفظ"}
  catch(e){$("odm").textContent="الحفظ فشل، اتأكد من النت وصلاحيات قاعدة البيانات"}
 }
-function odShow(){const v=occR[$("odk").value]||["",""];$("odf").value=v[0];$("odt").value=v[1];$("odm").textContent=""}
+function occAutoRange(k){const now=new Date(),y=now.getFullYear(),all=[];for(const yy of [y-1,y,y+1])all.push(...occRanges(k,yy));if(!all.length)return null;const r=all.find(([s,e])=>e>=now)||all[all.length-1];const f=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;return[f(r[0]),f(r[1])]}
+function odShow(){const k=$("odk").value,v=occR[k];let f="",t="";if(v&&v[0]){f=v[0];t=v[1];$("odm").textContent=""}else{const a=occAutoRange(k);if(a){f=a[0];t=a[1]}$("odm").textContent="دي المواعيد التلقائية. عدّلها واحفظ لو عايز تغيرها"}$("odf").value=f;$("odt").value=t}
 function occAccess(){
  const a=isBase(),box=$("pfoc");if(!box)return;
  box.classList.toggle("hide",!a);box.previousElementSibling.classList.toggle("hide",!a);$("pfod").classList.toggle("hide",!a);
@@ -1250,6 +1251,8 @@ function renderAdmin(){
      E.querySelectorAll("[data-admg]").forEach(b=>b.onclick=()=>{admG=b.dataset.admg;renderAdmin()});
  E.querySelectorAll("[data-cp]").forEach(b=>b.onclick=()=>copyTxt(b.dataset.cp));E.querySelectorAll("[data-gcsv]").forEach(b=>b.onclick=()=>grpCsv(b.dataset.gcsv));if(isBase()){bindSrv(E);$("svcnew").oninput=e=>{svcNewV=e.target.value};$("svcadd").onclick=admAddService;E.querySelectorAll("[data-rsv]").forEach(b=>b.onclick=()=>admRemoveService(b.dataset.rsv));E.querySelectorAll("[data-rse]").forEach(b=>b.onclick=()=>admRemoveServant(b.dataset.rse,b.dataset.rsg))}
   if($("admcsv"))$("admcsv").onclick=admCsv;
+ document.querySelectorAll("[data-apr]").forEach(b=>b.onclick=()=>admApproveReq(b.dataset.apr));
+ document.querySelectorAll("[data-rej]").forEach(b=>b.onclick=()=>admRejectReq(b.dataset.rej));
  admList();
 }
 let srvQ="",srvG="",srvSynced=false;
@@ -1412,7 +1415,7 @@ const rd=k=>{const done=td[k]>0,c=dayCh(k,IDX),lb=dl(k,IDX);return row(k,(k=="nt
   <details class="card" id="dtl" ${openDet?"open":""}><summary><b>🏆 تفاصيل التحدي</b></summary><div class="mut">${t("full")}</div><div class="mut" style="margin-top:8px">🔥 بيتحسب بالأيام المتتالية اللي بتصلّي فيها، ولازم تصلّي النهارده عشان يفضل. لو فاتك يوم ومصلّتش النهارده بيقف عند صفر.<br>↩ <b>رجوع 🔥:</b> لما يقف 🔥 تقدر ترجّعه من هنا، والرجوع بيتاخد مرة في الشهر.</div>${restoreBox()}${cb("nt",P.rN,P.dn)}${cb("ot",P.rO,P.dO)}<p class="mut" style="margin:14px 0 4px">${aft}</p><p style="margin:4px 0 0">${both?"":(lastD<=YE?t("okyear"):t("lateyear"))+" ("+dfm(YE)+")"}</p></details>
   
   <div class="card" id="myv"><h2>الآيات اللي عجبتني</h2>${(me.verses||[]).length?[...me.verses].reverse().map(y=>`<div class="vs"><p class="verse">${esc(y.text)}</p><div class="mut">${esc(y.ref)}</div><button data-dv="${esc(y.ref)}">حذف</button></div>`).join(""):'<p class="mut">لسه مفيش آيات. لما تعلّم قراية وتكتب آية هتظهر هنا.</p>'}</div>
-  <div class="acc"><div class="who">${avatar(me,48)}<div class="wn"><b>${esc(me.name)}</b><span class="mut">${Number(me.points)||0} ${t("pp")}</span></div></div><div class="acb"><button id="pfb">الملف الشخصي والمظهر</button><button id="lo">${t("out")}</button><button id="del" style="background:none;color:#e5534b;border:1px solid #e5534b">حذف حسابي</button></div></div>
+  <div class="acc"><div class="who">${avatar(me,48)}<div class="wn"><b>${esc(me.name)}</b><span class="mut">${Number(me.points)||0} ${t("pp")}</span>${(isServant&&isServant())?'<span style="font-size:.75rem;color:#f5c542">خادم</span>':""}</div></div><div class="acb"><button id="pfb">الملف الشخصي والمظهر</button><button id="lo">${t("out")}</button><button id="del" style="background:none;color:#e5534b;border:1px solid #e5534b">حذف حسابي</button></div></div>
   <div class="lbp" id="lbx"></div>`;
  A.querySelectorAll("[data-dk]").forEach(e=>e.onchange=()=>{me.dts=me.dts||{};const k=e.dataset.dk;evDts(e.value||dkey(),k);if(!e.value)delete me.dts[k];else{me.dts[k]=e.value>dkey()?dkey():e.value;evAddDts(me.dts[k],k)}save()});A.querySelectorAll("[data-dkx]").forEach(e=>e.onclick=()=>{me.dts=me.dts||{};delete me.dts[e.dataset.dkx];save()});A.querySelectorAll("[data-dkt]").forEach(e=>e.onclick=()=>{me.dts=me.dts||{};me.dts[e.dataset.dkt]=dkey();save()});A.querySelectorAll("[data-rs]").forEach(e=>e.onclick=()=>{rtNorm();if(me.rt>0){me.rt--;me.rs=dkey();save()}});A.querySelectorAll("[data-k]").forEach(e=>e.onclick=()=>toggle(e.dataset.k));A.querySelectorAll("[data-x]").forEach(e=>e.onclick=()=>more(e.dataset.x));A.querySelectorAll("[data-ux]").forEach(e=>e.onclick=()=>unmore(e.dataset.ux));
 A.querySelectorAll("[data-r]").forEach(e=>e.onclick=()=>toggleDay(e.dataset.r,cvd));A.querySelectorAll("[data-go]").forEach(e=>e.onclick=()=>{if(!e.disabled)goDay(+e.dataset.go)});{const c=A.querySelector(".dy.cur"),y=scrollY;if(c){c.scrollIntoView({inline:"center",block:"nearest"});scrollTo(0,y)}}const dt=$("dtl");if(dt)dt.ontoggle=()=>{openDet=dt.open};A.querySelectorAll("[data-m]").forEach(e=>e.onclick=()=>{const[k,n]=e.dataset.m.split(":");catchup(k,+n)});A.querySelectorAll("details.mis").forEach(e=>e.ontoggle=()=>{openMiss[e.dataset.d]=e.open});
