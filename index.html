@@ -429,7 +429,7 @@ const BASE_ADMINS=["bobxdj720@gmail.com","markhazmhazm@gmail.com"]; // أدمن�
 let adminEmail="",extraAdmins=[],admNewV="",extraServants=[],extraServices=[],svcNewV="",srvEmV="",srvGV="",adminsLoaded=false;
 const normEm=e=>String(e||"").trim().toLowerCase();
 const isBase=()=>BASE_ADMINS.includes(normEm(adminEmail));
-const isAdmin=()=>{const e=normEm(adminEmail);return !!e&&(BASE_ADMINS.includes(e)||extraAdmins.includes(e))};
+const isAdmin=()=>isBase();
 async function loadAdmins(){occLoad().then(applyOcc);try{if(!db)return;const s=await db.doc("config/admins").get();const d=s.exists?s.data():null;extraAdmins=(d&&Array.isArray(d.emails)?d.emails:[]).map(normEm).filter(Boolean);extraServants=(d&&Array.isArray(d.servants)?d.servants:[]).map(x=>({e:normEm(x&&x.e),u:String((x&&x.u)||""),n:String((x&&x.n)||""),g:String((x&&x.g)||"").trim()})).filter(x=>(x.e||x.u)&&x.g);extraServices=(d&&Array.isArray(d.services)?d.services:[]).map(x=>String(x||"").trim()).filter(Boolean);adminsLoaded=true}catch(e){}}
 async function admAddAdmin(){
  if(!isBase())return alert("بس المديرين يقدروا يضيفوا أدمن");
@@ -497,10 +497,12 @@ async function admRemoveServant(k,g){
  await loadAdmins();
  try{await srvSave(extraServants.filter(x=>!((x.u||x.e)===k&&x.g===g)))}catch(er){alert("ماحصلش: "+(er.code||er.message))}
 }
+async function admApproveReq(id){if(!isAdmin())return;if(!db)return alert("فايربيز مش متصل");const p=all.find(x=>x.id===id);if(!p||!p.req)return;try{await loadAdmins();if(!extraServants.some(x=>x.u===p.owner&&x.g===p.req.g))await srvSave([...extraServants,{e:"",u:p.owner,n:p.name,g:p.req.g}]);await db.doc("players/"+id).update({req:firebase.firestore.FieldValue.delete()});renderAdmin()}catch(e){alert("ماحصلش: "+(e.code||e.message))}}
+async function admRejectReq(id){if(!isAdmin())return;if(!db)return alert("فايربيز مش متصل");if(!confirm("ترفض الطلب ده؟"))return;try{await db.doc("players/"+id).update({req:firebase.firestore.FieldValue.delete()});renderAdmin()}catch(e){alert("ماحصلش: "+(e.code||e.message))}}
 // ===== المجموعات: ?g=اسم المجموعة في اللينك =====
 let _gu=false;
 function curGrp(){try{const g=new URLSearchParams(location.search).get("g");if(!_gu){_gu=true;if(g&&g.trim())localStorage.setItem("grp",g.trim().slice(0,30))}return localStorage.getItem("grp")||""}catch(e){return ""}}
-function grpTag(){try{if(typeof me!=="undefined"&&me){const g=curGrp();if(me.gl&&me.grp&&!isBase()){try{localStorage.setItem("grp",me.grp)}catch(e){}}else if(g&&!isBase())me.grp=g;delete me.req;if(isBase()){me.king=1;me.grp="";me.pub=false;delete me.staff}else if(adminsLoaded){const s=myGroups();if(s.length)me.staff=s;else delete me.staff}if(!isBase()){if(me.grp==="غير_ذلك"){const c=localStorage.getItem("chu");if(c)me.ch=c}else delete me.ch}}}catch(e){}}
+function grpTag(){try{if(typeof me!=="undefined"&&me){const g=curGrp();if(me.gl&&me.grp&&!isBase()){try{localStorage.setItem("grp",me.grp)}catch(e){}}else if(g&&!isBase())me.grp=g;if(isBase()){me.king=1;me.grp="";me.pub=false;delete me.staff}else if(adminsLoaded){const s=myGroups();if(s.length)me.staff=s;else delete me.staff}if(!isBase()){if(me.grp==="غير_ذلك"){const c=localStorage.getItem("chu");if(c)me.ch=c}else delete me.ch}}}catch(e){}}
 curGrp();
 ["error","unhandledrejection"].forEach(n=>addEventListener(n,e=>{try{const b=$("er");b.textContent="⚠ "+((e.reason&&e.reason.message)||e.message||"error");b.classList.remove("hide")}catch(x){}}));
 const NT=[28,16,24,21,28,16,16,13,6,6,4,4,5,3,6,4,3,1,13,5,5,3,5,1,1,1,22];
@@ -747,13 +749,13 @@ async function signIn(){
   setupName=cleanName((u&&u.displayName)||"");setupPhoto=(u&&u.photoURL)||"";setupPub=true;setupMode=true;busy=false;lerr="";render();
  }catch(e){loginFail("حصلت مشكلة، جرّب تاني",false)}
 }
- function doSetup(){
+ let setupReq="";function doSetup(){
   const v=cleanName($("sfn")?$("sfn").value:"");
  if(!twoNames(v)){const e=$("sfe");if(e)e.textContent=TWO_MSG;return}
   if(!v){const e=$("sfe");if(e)e.textContent="اكتب اسمك الأول";return}
   const sg=$("sfg");if(sg){if(!sg.value){const e=$("sfe");if(e)e.textContent="اختار خدمتك";return}setupGrp=sg.value;if(sg.value==="غير_ذلك"){const e=$("sfe");if(!setupWh){if(e)e.textContent="اختار من جوه الكنيسة ولا من بره";return}if(setupWh==="out"){const cv=cleanName($("sfc")?$("sfc").value:setupCh);if(!cv){if(e)e.textContent="اكتب اسم كنيستك";return}setupCh=cv}}try{localStorage.setItem("grp",sg.value);if(sg.value==="غير_ذلك")localStorage.setItem("chu",setupWh==="out"?"بره الكنيسة: "+setupCh:"جوه الكنيسة");else localStorage.removeItem("chu")}catch(e){}}
   const pb=$("sfpub");if(pb)setupPub=!!pb.checked;
-  setupName=v;login(v,setupPhoto);
+  const sgR=$("sfg"),rrR=$("sfr");setupReq=(sgR&&rrR&&rrR.value==="خادم"&&sgR.value)?sgR.value:"";setupName=v;login(v,setupPhoto);
  }
 function autoLogin(){if(autoDone||logged||busy||!owner)return;const m=all.find(p=>p.owner===owner&&p.name);if(m){autoDone=true;login(m.name,"",true)}}
 function loginFail(msg,auto){busy=false;if(auto){try{localStorage.removeItem("nm")}catch(e){}}
@@ -777,7 +779,7 @@ async function login(name,photo,auto){
   let fresh=false;
   if(db&&(!d||!d.owner)){const c=await claim(key);if(c=="taken"){loginFail(t("taken"),auto);return}if(c=="busy"){loginFail("حاول تاني كمان ثانية",auto);return}fresh=true}
   if(!d){try{const x=JSON.parse(localStorage.getItem("me_"+key)||"null");if(x&&mine(x))d=x}catch(e){}}
-  uid=key;me=d||{name,photo:"",log:{},nt:0,ot:0,points:0,streak:0};me.name=me.name||name;if(photo)me.photo=photo;if(me.pub===undefined)me.pub=setupPub!==false;me.owner=owner;grpTag();me.log=me.log||{};mig();mig2();me.nt=Math.min(me.nt||0,TOT.nt);me.ot=Math.min(me.ot||0,TOT.ot);logged=true;lerr="";setupMode=false;setupName="";setupPhoto="";setupPub=true;
+  uid=key;me=d||{name,photo:"",log:{},nt:0,ot:0,points:0,streak:0};me.name=me.name||name;if(photo)me.photo=photo;if(me.pub===undefined)me.pub=setupPub!==false;me.owner=owner;if(setupReq){me.req={g:setupReq,n:me.name};setupReq=""}grpTag();me.log=me.log||{};mig();mig2();me.nt=Math.min(me.nt||0,TOT.nt);me.ot=Math.min(me.ot||0,TOT.ot);logged=true;lerr="";setupMode=false;setupName="";setupPhoto="";setupPub=true;
   try{localStorage.setItem("nm",me.name)}catch(e){}
   busy=false;startAdminFeed(true);save(inDb&&!fresh);
  }catch(e){loginFail("حصلت مشكلة، جرّب تاني",auto)}}
@@ -1048,7 +1050,7 @@ function startAdminFeed(force){
  if(adminStop&&!force&&adminFeedOwner===owner)return;
  if(adminStop){try{adminStop()}catch(e){}adminStop=null}
  adminFeedOwner=owner;
- try{adminStop=db.all(rows=>{all=Array.isArray(rows)?rows:[];if(me&&logged){const m0=all.find(p=>p.id===uid);if(m0&&m0.gl&&(m0.grp!==me.grp||!me.gl)){me.grp=m0.grp;me.gl=1;try{localStorage.setItem("grp",m0.grp);localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}}}if(me&&logged)renderLB();if(isAdmin()&&tab===4)renderAdmin();if(tab===5)renderServant()},()=>{})}catch(e){}
+ try{adminStop=db.all(rows=>{all=Array.isArray(rows)?rows:[];if(me&&logged){const m1=all.find(p=>p.id===uid);if(m1&&!m1.req&&me.req){delete me.req;try{localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}}const m0=all.find(p=>p.id===uid);if(m0&&m0.gl&&(m0.grp!==me.grp||!me.gl)){me.grp=m0.grp;me.gl=1;try{localStorage.setItem("grp",m0.grp);localStorage.setItem("me_"+uid,JSON.stringify(me))}catch(e){}}}if(me&&logged)renderLB();if(isAdmin()&&tab===4)renderAdmin();if(tab===5)renderServant()},()=>{})}catch(e){}
 }
 async function download(name,text,type){
  try{
@@ -1134,6 +1136,8 @@ function admList(){
  E.querySelectorAll("[data-ars]").forEach(b=>b.onclick=()=>admReset(b.dataset.ars));
  E.querySelectorAll("[data-adel]").forEach(b=>b.onclick=()=>admDel(b.dataset.adel));
  E.querySelectorAll("[data-agp]").forEach(s=>s.onchange=()=>admSetGrp(s.dataset.agp,s.value));
+  E.querySelectorAll("[data-apr]").forEach(b=>b.onclick=()=>admApproveReq(b.dataset.apr));
+  E.querySelectorAll("[data-rej]").forEach(b=>b.onclick=()=>admRejectReq(b.dataset.rej));
 }
 function renderAdmin(){
  const E=$("admp");if(!E)return;
@@ -1153,6 +1157,7 @@ function renderAdmin(){
    ${extraAdmins.map(e=>`<div style="display:flex;align-items:center;gap:6px;margin-top:4px"><span class="mut" dir="ltr" style="flex:1;font-size:.78rem;overflow:hidden;text-overflow:ellipsis">${esc(e)}</span><button data-rmadm="${esc(e)}" style="margin:0;padding:3px 10px;background:none;color:#e5534b;border:1px solid #e5534b;font-size:.75rem">إزالة</button></div>`).join("")}
    <input id="admnew" type="email" dir="ltr" placeholder="إيميل أدمن جديد" value="${esc(admNewV)}" style="margin-top:8px">
    <button id="admadd" style="width:100%;margin-top:6px">➕ إضافة أدمن</button></div>`;
+  const reqs=all.filter(p=>p.req&&p.req.g&&p.name);const reqBox=!reqs.length?"":`<div class="card" style="margin:0 0 10px;padding:10px"><b>طلبات الخدمة</b>${reqs.map(p=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="flex:1;min-width:0;font-size:.8rem"><b>${esc(p.name)}</b> <span class="mut">· خادم ${esc(gn(p.req.g))}</span></span><button data-apr="${esc(p.id)}" style="margin:0;padding:3px 10px;font-size:.75rem">✅ موافقة</button><button data-rej="${esc(p.id)}" style="margin:0;padding:3px 10px;background:none;color:#e5534b;border:1px solid #e5534b;font-size:.75rem">رفض</button></div>`).join("")}</div>`;
   const srvBox=!isBase()?"":`<div class="card" style="margin:0 0 10px;padding:10px"><b>الخدام</b> <span class="mut" style="font-size:.75rem">(بيشوفوا ولاد خدمتهم بس، قراءة فقط)</span>
    ${extraServants.length?extraServants.map(x=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><span style="flex:1;min-width:0;font-size:.8rem;overflow:hidden;text-overflow:ellipsis"><span dir="auto">${esc(x.n||x.e)}</span> <span class="mut">· ${esc(gn(x.g))}</span></span><button data-rse="${esc(x.u||x.e)}" data-rsg="${esc(x.g)}" style="margin:0;padding:3px 10px;background:none;color:#e5534b;border:1px solid #e5534b;font-size:.75rem">إزالة</button></div>`).join(""):`<div class="mut" style="font-size:.78rem;margin-top:4px">لسه مفيش خدام.</div>`}
    <select id="srvem" style="margin-top:8px;width:100%;padding:12px;border-radius:12px;background:var(--in);color:var(--txt);border:0;font:inherit"><option value="">اختار من المسجلين</option>${all.filter(p=>p.name&&p.owner&&!p.king&&p.owner!==owner&&!extraServants.some(x=>x.u?x.u===p.owner:(Array.isArray(p.staff)&&p.staff.includes(x.g)))).sort((a,b)=>String(a.name).localeCompare(String(b.name),"ar")).map(p=>`<option value="${esc(p.owner)}"${srvEmV===p.owner?" selected":""}>${esc(p.name)} · ${esc(gn(admGrp(p)))}</option>`).join("")}</select>
@@ -1170,7 +1175,7 @@ function renderAdmin(){
    ${extraServices.map(g=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><b style="flex:1;font-size:.85rem">${esc(gn(g))}</b><button data-rsv="${esc(g)}" style="margin:0;padding:3px 10px;background:none;color:#e5534b;border:1px solid #e5534b;font-size:.75rem">إزالة</button></div>`).join("")}
    <input id="svcnew" placeholder="اسم خدمة جديدة" value="${esc(svcNewV)}" style="margin-top:8px">
    <button id="svcadd" style="width:100%;margin-top:6px">➕ إضافة خدمة</button></div>`;
-  E.innerHTML=`<h2>لوحة الإدارة</h2>${srvBox}${svcBox}
+  E.innerHTML=`<h2>لوحة الإدارة</h2>${reqBox}${srvBox}${svcBox}
   <div class="st" style="margin-bottom:10px">
    <div><b>${players.length}</b><span class="mut">لاعب</span></div>
    <div><b>${active}</b><span class="mut">فعّال النهارده</span></div>
@@ -1226,14 +1231,13 @@ function renderServant(){
  const gs=myGroups();
  if(!gs.length){E.innerHTML="";return}
  if(!gs.includes(srvG))srvG=gs[0];
- {const mine=all.find(p=>p.owner===owner);if(me&&mine&&!srvSynced&&JSON.stringify(mine.staff||[])!==JSON.stringify(gs)){srvSynced=true;try{save()}catch(e){}}}
  const inG=all.filter(p=>p.name&&!isStaffP(p)&&admGrp(p)===srvG),today=dkey();
- const mg=all.filter(p=>p.name&&!p.king&&Array.isArray(p.staff)&&p.staff.includes(srvG));
- const mgBox=`<div class="card" style="margin:0 0 10px;padding:10px"><b>المسؤولين عن الخدمة</b>${mg.map(pl=>`<div style="display:flex;align-items:center;gap:8px;margin-top:6px">${avatar(pl,30)}<b style="flex:1;min-width:0">${esc(pl.name)}</b><span style="font-size:.72rem;color:#d4a017">Manager</span></div>`).join("")}</div>`;
  const active=inG.filter(p=>p.lastSeen&&dkey(new Date(p.lastSeen))===today).length;
  const total=inG.reduce((s,p)=>s+(Number(p.points)||0),0);
+ const sv=extraServants.filter(x=>x.g===srvG);
+ const svBox=`<div class="card" style="margin:0 0 10px;padding:10px"><b>الخدام في الخدمة</b>${sv.length?sv.map(x=>`<div style="margin-top:6px"><span dir="auto">${esc(x.n||x.e||"")}</span> <span class="mut" style="font-size:.72rem">· خادم</span></div>`).join(""):`<div class="mut" style="font-size:.78rem;margin-top:4px">مفيش خدام لسه.</div>`}</div>`;
  const chips=gs.length>1?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px">${gs.map(g=>`<button data-srvg="${esc(g)}" style="margin:0;padding:5px 12px;border-radius:18px;font-size:.8rem;${srvG===g?"":"background:var(--in);color:var(--txt)"}">${esc(gn(g))}</button>`).join("")}</div>`:"";
- E.innerHTML=`<h2>خدمتي: ${esc(gn(srvG))}</h2>${chips}${mgBox}<div class="st" style="margin-bottom:10px"><div><b>${inG.length}</b><span class="mut">لاعب</span></div><div><b>${active}</b><span class="mut">فعّال النهارده</span></div><div><b>${total}</b><span class="mut">إجمالي النقط</span></div></div><button id="srvcsv" style="width:100%;background:var(--in);color:var(--txt)">⬇️ CSV</button><input id="srvq" placeholder="ابحث بالاسم" style="margin-top:6px" value="${esc(srvQ)}"><div id="srvlist"></div>`;
+ E.innerHTML=`<h2>خدمتي: ${esc(gn(srvG))}</h2>${chips}${svBox}<div class="st" style="margin-bottom:10px"><div><b>${inG.length}</b><span class="mut">لاعب</span></div><div><b>${active}</b><span class="mut">فعّال النهارده</span></div><div><b>${total}</b><span class="mut">إجمالي النقط</span></div></div><button id="srvcsv" style="width:100%;background:var(--in);color:var(--txt)">⬇️ CSV</button><input id="srvq" placeholder="ابحث بالاسم" style="margin-top:6px" value="${esc(srvQ)}"><div id="srvlist"></div>`;
  $("srvq").oninput=e=>{srvQ=e.target.value;srvList()};$("srvcsv").onclick=srvCsv;
  E.querySelectorAll("[data-srvg]").forEach(b=>b.onclick=()=>{srvG=b.dataset.srvg;renderServant()});
  srvList();
@@ -1307,7 +1311,7 @@ function render(){const A=$("app"),H=$("hd");
   $("tabs").classList.add("hide");tab=0;var _ad=$("admp");if(_ad)_ad.classList.add("hide");
   const nm=(()=>{try{return localStorage.getItem("nm")||""}catch(e){return""}})(),le=lerr;lerr="";
   if(setupMode){
-   A.innerHTML=`<div class="card hero"><h1>${t("appT")}</h1><div class="mut">دخلت بجوجل ✅ — اختار الاسم اللي هيظهر في الترتيب</div><label class="pick" id="spk">${setupPhoto?`<img src="${esc(setupPhoto)}">`:esc((setupName||"?")[0])}</label><input id="sff" type="file" accept="image/*" class="hide"><input id="sfn" maxlength="30" placeholder="اكتب اسمك ثنائي" value="${esc(setupName)}" style="text-align:center">${isBase()?"":`<select id="sfg" style="width:100%;padding:13px;border-radius:14px;background:var(--in);color:var(--txt);border:0;font:inherit;text-align:center;text-align-last:center;margin:6px 0"><option value="">اختار خدمتك</option>${allServices().map(g=>`<option value="${esc(g)}"${((setupGrp||curGrp())===g)?" selected":""}>${esc(gn(g))}</option>`).join("")}</select><div id="sfx"></div>`}<label class="chkrow"><input id="sfpub" type="checkbox"${setupPub?" checked":""}> اسمي يظهر في الـ Leaderboard</label><div class="mut" style="font-size:.74rem;margin:-2px 0 4px">لو شلت العلامة، اسمك مش هيظهر لباقي اللاعبين في الترتيب العام</div><p class="err" id="sfe">${esc(le)}</p><button class="big" id="sfs">${t("save")}</button><button class="big sec" id="sfo">مش أنا — استخدم حساب تاني</button><p class="mut">${t("saved")}</p></div>`;
+   A.innerHTML=`<div class="card hero"><h1>${t("appT")}</h1><div class="mut">دخلت بجوجل ✅ — اختار الاسم اللي هيظهر في الترتيب</div><label class="pick" id="spk">${setupPhoto?`<img src="${esc(setupPhoto)}">`:esc((setupName||"?")[0])}</label><input id="sff" type="file" accept="image/*" class="hide"><input id="sfn" maxlength="30" placeholder="اكتب اسمك ثنائي" value="${esc(setupName)}" style="text-align:center">${isBase()?"":`<select id="sfg" style="width:100%;padding:13px;border-radius:14px;background:var(--in);color:var(--txt);border:0;font:inherit;text-align:center;text-align-last:center;margin:6px 0"><option value="">اختار خدمتك</option>${allServices().map(g=>`<option value="${esc(g)}"${((setupGrp||curGrp())===g)?" selected":""}>${esc(gn(g))}</option>`).join("")}</select><div id="sfx"></div><div class="mut" style="font-size:.8rem;margin:4px 0">عايز تكون؟</div><select id="sfr" style="width:100%;padding:13px;border-radius:14px;background:var(--in);color:var(--txt);border:0;font:inherit;text-align:center;text-align-last:center;margin:6px 0"><option value="مخدوم">مخدوم</option><option value="خادم">خادم</option></select>`}<label class="chkrow"><input id="sfpub" type="checkbox"${setupPub?" checked":""}> اسمي يظهر في الـ Leaderboard</label><div class="mut" style="font-size:.74rem;margin:-2px 0 4px">لو شلت العلامة، اسمك مش هيظهر لباقي اللاعبين في الترتيب العام</div><p class="err" id="sfe">${esc(le)}</p><button class="big" id="sfs">${t("save")}</button><button class="big sec" id="sfo">مش أنا — استخدم حساب تاني</button><p class="mut">${t("saved")}</p></div>`;
    $("spk").onclick=()=>$("sff").click();
    $("sff").onchange=async e=>{const f=e.target.files[0];if(!f)return;const ph=await shrink(f);if(ph){setupPhoto=ph;$("spk").innerHTML=`<img src="${ph}">`}};
    $("sfs").onclick=doSetup;$("sfn").onkeydown=e=>{if(e.key==="Enter")doSetup()};
